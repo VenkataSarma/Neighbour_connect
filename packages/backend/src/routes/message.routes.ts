@@ -7,6 +7,11 @@ import {
   markAsRead,
   startDirectConversation,
   getOrCreateActivityConversation,
+  acceptMessageRequest,
+  ignoreMessageRequest,
+  declineMessageRequest,
+  withdrawMessageRequest,
+  resendMessageRequest,
 } from '../controllers/message.controller';
 import { protect } from '../middleware/auth';
 import { validateRequest } from '../middleware/validate';
@@ -28,5 +33,10 @@ router.post(
 router.put('/conversations/:id/read', markAsRead);
 router.post('/conversations/direct/:userId', startDirectConversation);
 router.get('/conversations/activity/:activityId', getOrCreateActivityConversation);
+router.post('/conversations/:id/request/accept', acceptMessageRequest);
+router.post('/conversations/:id/request/ignore', ignoreMessageRequest);
+router.post('/conversations/:id/request/decline', declineMessageRequest);
+router.post('/conversations/:id/request/withdraw', withdrawMessageRequest);
+router.post('/conversations/:id/request/resend', resendMessageRequest);
 
 export default router;

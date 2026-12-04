@@ -1,4 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import api from '../lib/api';
+import { useAuth } from './authStore';
 
 type Theme = 'light' | 'dark' | 'system';
 type ResolvedTheme = 'light' | 'dark';
@@ -13,12 +16,29 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    const stored = localStorage.getItem('theme') as Theme;
-    return stored || 'system';
+  const { user, isAuthenticated } = useAuth();
+  const [theme, setThemeState] = useState<Theme>('system');
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light');
+
+  // The saved theme lives on the user document in MongoDB, not in localStorage.
+  // This uses the same ['account'] cache as the Settings page, so /auth/me is
+  // fetched once instead of once per component.
+  const { data: account } = useQuery({
+    queryKey: ['account'],
+    queryFn: async () => {
+      const { data } = await api.get('/auth/me');
+      return data.data;
+    },
+    enabled: isAuthenticated && !!user?._id,
+    retry: false,
   });
 
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light');
+  useEffect(() => {
+    const saved = account?.user?.preferences?.theme;
+    if (['light', 'dark', 'system'].includes(saved)) {
+      setThemeState(saved as Theme);
+    }
+  }, [account?.user?.preferences?.theme]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -53,7 +73,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
 
   const setTheme = (newTheme: Theme) => {
     setThemeState(newTheme);
-    localStorage.setItem('theme', newTheme);
+    api.put('/auth/preferences', { theme: newTheme }).catch(() => undefined);
   };
 
   const toggleTheme = () => {

@@ -17,6 +17,9 @@ export interface IAvailability {
 export interface IUserProfile extends Document {
   user: Types.ObjectId;
   profilePhoto?: string;
+  /** Raw image bytes stored in MongoDB; excluded from normal profile queries. */
+  profilePhotoData?: Buffer;
+  profilePhotoMimeType?: string;
   bio?: string;
   dateOfBirth?: Date;
   occupation?: string;
@@ -53,6 +56,8 @@ const userProfileSchema = new Schema<IUserProfile>(
       unique: true,
     },
     profilePhoto: { type: String },
+    profilePhotoData: { type: Buffer, select: false },
+    profilePhotoMimeType: { type: String },
     bio: { type: String, maxlength: [300, 'Bio cannot exceed 300 characters'] },
     dateOfBirth: { type: Date },
     occupation: { type: String, trim: true, maxlength: 100 },

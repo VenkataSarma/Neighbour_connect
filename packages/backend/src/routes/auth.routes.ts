@@ -8,18 +8,21 @@ import {
   forgotPassword,
   resetPassword,
   verifyEmail,
+  updatePreferences,
   changePassword,
   getMe,
   deleteAccount,
 } from '../controllers/auth.controller';
 import { protect } from '../middleware/auth';
 import { validateRequest } from '../middleware/validate';
+import { authLimiter, refreshLimiter } from '../middleware/rateLimits';
 
 const router = Router();
 
 // Public routes
 router.post(
   '/register',
+  authLimiter,
   validateRequest([
     body('email').isEmail().withMessage('Please provide a valid email'),
     body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters'),
@@ -36,6 +39,7 @@ router.post(
 
 router.post(
   '/login',
+  authLimiter,
   validateRequest([
     body('email').isEmail().withMessage('Please provide a valid email'),
     body('password').notEmpty().withMessage('Password is required'),
@@ -45,24 +49,28 @@ router.post(
 
 router.post(
   '/logout',
+  refreshLimiter,
   validateRequest([body('refreshToken').notEmpty().withMessage('Refresh token is required')]),
   logout
 );
 
 router.post(
   '/refresh-token',
+  refreshLimiter,
   validateRequest([body('refreshToken').notEmpty().withMessage('Refresh token is required')]),
   refreshToken
 );
 
 router.post(
   '/forgot-password',
+  authLimiter,
   validateRequest([body('email').isEmail().withMessage('Please provide a valid email')]),
   forgotPassword
 );
 
 router.post(
   '/reset-password',
+  authLimiter,
   validateRequest([
     body('token').notEmpty().withMessage('Reset token is required'),
     body('password').isLength({ min: 8 }).withMessage('Password must be at least 8 characters'),
@@ -72,6 +80,7 @@ router.post(
 
 router.post(
   '/verify-email',
+  authLimiter,
   validateRequest([body('token').notEmpty().withMessage('Verification token is required')]),
   verifyEmail
 );
@@ -82,7 +91,18 @@ router.use(protect);
 router.get('/me', getMe);
 
 router.put(
+  '/preferences',
+  validateRequest([
+    body('pushNotifications').optional().isBoolean(),
+    body('emailDigests').optional().isBoolean(),
+    body('theme').optional().isIn(['light', 'dark', 'system']),
+  ]),
+  updatePreferences
+);
+
+router.put(
   '/change-password',
+  authLimiter,
   validateRequest([
     body('currentPassword').notEmpty().withMessage('Current password is required'),
     body('newPassword').isLength({ min: 8 }).withMessage('New password must be at least 8 characters'),
@@ -90,6 +110,6 @@ router.put(
   changePassword
 );
 
-router.delete('/account', deleteAccount);
+router.delete('/account', authLimiter, deleteAccount);
 
 export default router;

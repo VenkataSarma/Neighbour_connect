@@ -1,10 +1,24 @@
+export interface UserPreferences {
+  pushNotifications: boolean
+  emailDigests: boolean
+  theme?: 'light' | 'dark' | 'system'
+}
+
 export interface User {
   _id: string
   email: string
   fullName: string
   username: string
+  phone?: string
   role: 'user' | 'admin'
   isEmailVerified: boolean
+  preferences?: UserPreferences
+  createdAt?: string
+  profile?: UserProfile
+}
+
+export interface AccountDetails {
+  user: User
   profile?: UserProfile
 }
 
@@ -13,9 +27,14 @@ export interface UserProfile {
   user: string
   profilePhoto?: string
   bio?: string
+  dateOfBirth?: string
   occupation?: string
   city: string
   locality: string
+  location?: {
+    type: 'Point'
+    coordinates: [number, number]
+  }
   interests: string[]
   hobbies: string[]
   skills: string[]
@@ -23,12 +42,39 @@ export interface UserProfile {
   availability: Record<string, boolean>
   preferredCategories: string[]
   isDiscoverable: boolean
+  profileVisibility: 'public' | 'connections' | 'private'
   onboardingCompleted: boolean
   onboardingStep: number
   connectionsCount: number
   activitiesCreated: number
   activitiesJoined: number
   reputation: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ProfileUser {
+  _id: string
+  fullName: string
+  username: string
+  email?: string
+  phone?: string
+  role?: 'user' | 'admin'
+}
+
+/** Profile returned by /profile/:userId with the linked user populated. */
+export type Profile = Omit<UserProfile, 'user'> & { user: ProfileUser }
+
+export interface ProfileActivities {
+  organized: Activity[]
+  joined: (Activity & { participationStatus?: ParticipantStatus | null })[]
+}
+
+export interface ProfileConnection {
+  _id: string
+  user: ProfileUser
+  profilePhoto?: string
+  connectedAt: string
 }
 
 export interface Activity {
@@ -47,6 +93,7 @@ export interface Activity {
   locality: string
   venue?: string
   meetingPoint?: string
+  additionalInfo?: string
   maxParticipants: number
   currentParticipants: number
   participationType: 'open' | 'approval' | 'invite'
@@ -80,11 +127,14 @@ export type ParticipantStatus =
 
 export interface Participant {
   _id: string
-  activity: string
+  activity?: string
   user: User
   status: ParticipantStatus
+  isOrganizer?: boolean
+  profilePhoto?: string
+  joinedAt?: string
   message?: string
-  createdAt: string
+  createdAt?: string
 }
 
 export interface Message {

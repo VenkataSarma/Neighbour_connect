@@ -12,6 +12,7 @@ import {
   getMyActivities,
   getMyParticipations,
   searchActivities,
+  getActivityImage,
 } from '../controllers/activity.controller';
 import {
   joinActivity,
@@ -28,6 +29,9 @@ import { validateRequest } from '../middleware/validate';
 import { uploadSingle } from '../middleware/upload';
 
 const router = Router();
+
+// Public: <img> tags cannot send a Bearer token, so activity images are served without auth.
+router.get('/:id/image', getActivityImage);
 
 router.use(protect);
 

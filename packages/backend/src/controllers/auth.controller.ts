@@ -74,6 +74,7 @@ export const register = async (
         username: user.username,
         role: user.role,
         isEmailVerified: user.isEmailVerified,
+        preferences: user.preferences,
       },
       accessToken,
       refreshToken,
@@ -135,6 +136,7 @@ export const login = async (
         username: user.username,
         role: user.role,
         isEmailVerified: user.isEmailVerified,
+        preferences: user.preferences,
         profile,
       },
       accessToken,
@@ -294,6 +296,41 @@ export const verifyEmail = async (
   }
 };
 
+export const updatePreferences = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void | Response> => {
+  try {
+    const { pushNotifications, emailDigests, theme } = req.body;
+    const updates: Record<string, unknown> = {};
+
+    if (typeof pushNotifications === 'boolean') {
+      updates['preferences.pushNotifications'] = pushNotifications;
+    }
+    if (typeof emailDigests === 'boolean') {
+      updates['preferences.emailDigests'] = emailDigests;
+    }
+    if (typeof theme === 'string' && ['light', 'dark', 'system'].includes(theme)) {
+      updates['preferences.theme'] = theme;
+    }
+
+    if (!Object.keys(updates).length) {
+      return sendError(res, 400, 'No preferences provided');
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.user?.userId,
+      { $set: updates },
+      { new: true, runValidators: true }
+    ).select('preferences');
+
+    return sendSuccess(res, 200, 'Preferences updated successfully', user?.preferences);
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const changePassword = async (
   req: AuthRequest,
   res: Response,
@@ -350,6 +387,7 @@ export const getMe = async (
         role: user.role,
         isEmailVerified: user.isEmailVerified,
         isPhoneVerified: user.isPhoneVerified,
+        preferences: user.preferences,
         createdAt: user.createdAt,
       },
       profile,

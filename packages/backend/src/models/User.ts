@@ -1,12 +1,19 @@
 import mongoose, { Document, Model, Schema } from 'mongoose';
 import bcrypt from 'bcryptjs';
 
+export interface IUserPreferences {
+  pushNotifications: boolean;
+  emailDigests: boolean;
+  theme: 'light' | 'dark' | 'system';
+}
+
 export interface IUser extends Document {
   email: string;
   password: string;
   fullName: string;
   username: string;
   phone?: string;
+  preferences: IUserPreferences;
   isEmailVerified: boolean;
   isPhoneVerified: boolean;
   emailVerificationToken?: string;
@@ -62,6 +69,11 @@ const userSchema = new Schema<IUser>(
     phone: {
       type: String,
       trim: true,
+    },
+    preferences: {
+      pushNotifications: { type: Boolean, default: true },
+      emailDigests: { type: Boolean, default: false },
+      theme: { type: String, enum: ['light', 'dark', 'system'], default: 'system' },
     },
     isEmailVerified: { type: Boolean, default: false },
     isPhoneVerified: { type: Boolean, default: false },

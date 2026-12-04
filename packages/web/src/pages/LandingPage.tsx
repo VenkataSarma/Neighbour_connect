@@ -605,7 +605,7 @@ export const LandingPage = () => {
                 <li><Link to="/activities" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Browse Activities</Link></li>
                 <li><Link to="/people" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Discover People</Link></li>
                 <li><Link to="/categories" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Categories</Link></li>
-                <li><Link to="/create" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Create Activity</Link></li>
+                <li><Link to="/activities/create" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Create Activity</Link></li>
               </ul>
             </div>
 

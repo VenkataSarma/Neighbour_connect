@@ -4,6 +4,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Keep the map's internal panes below the sticky app navigation. */
+.leaflet-container {
+  z-index: 0;
+}
+
+.location-picker-pin {
+  background: transparent;
+  border: none;
+}
+
 @layer base {
   :root {
     --bg: #FAFAF7;
@@ -70,6 +80,17 @@
   input, textarea, select {
     font-family: inherit;
     font-size: inherit;
+  }
+
+  /* Native option lists don't inherit the select's background in dark mode,
+     which leaves light text on white and makes the list look empty. */
+  select option {
+    background-color: var(--card);
+    color: var(--text);
+  }
+
+  select option:disabled {
+    color: var(--text-secondary);
   }
 
   img {

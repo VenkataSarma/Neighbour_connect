@@ -1,11 +1,16 @@
 import { useState, useEffect } from 'react';
-import { Search, Filter, Calendar, MapPin, Users, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Search, Filter, Calendar, MapPin, Users, Clock, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
 import { Avatar } from '../components/ui/Avatar';
 import { Select } from '../components/ui/Select';
+import { ActivityImage } from '../components/ui/ActivityImage';
+import { useCategories, useJoinActivity } from '../hooks/useActivities';
+import { getErrorMessage } from '../hooks/useProfile';
+import { useAuth } from '../store/authStore';
 import api from '../lib/api';
 
 interface Activity {
@@ -42,15 +47,8 @@ interface Activity {
   visibility: 'public' | 'restricted';
   status: 'draft' | 'open' | 'full' | 'cancelled' | 'completed' | 'expired';
   tags: string[];
+  userParticipationStatus?: 'interested' | 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'left' | 'completed' | null;
   createdAt: string;
-}
-
-interface Category {
-  _id: string;
-  name: string;
-  slug: string;
-  icon: string;
-  subcategories: { name: string; slug: string; isActive: boolean; _id: string }[];
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -64,8 +62,13 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 
 export const ActivitiesPage = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const joinMutation = useJoinActivity();
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [joinSuccess, setJoinSuccess] = useState<string | null>(null);
   const [activities, setActivities] = useState<Activity[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const { data: categories = [] } = useCategories();
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -79,15 +82,6 @@ export const ActivitiesPage = () => {
     if (categoryName === 'All') return '';
     const cat = categories.find(c => c.name === categoryName);
     return cat?._id || '';
-  };
-
-  const fetchCategories = async () => {
-    try {
-      const { data } = await api.get('/categories');
-      setCategories(data.data || []);
-    } catch (error) {
-      console.error('Failed to fetch categories:', error);
-    }
   };
 
   const fetchActivities = async (pageNum = 1, append = false) => {
@@ -136,10 +130,6 @@ export const ActivitiesPage = () => {
       setLoading(false);
     }
   };
-
-  useEffect(() => {
-    fetchCategories();
-  }, []);
 
   useEffect(() => {
     fetchActivities(1, false);
@@ -233,12 +223,29 @@ export const ActivitiesPage = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-[var(--text)]">Discover Activities</h1>
-        <p className="text-[var(--text-secondary)] mt-2">
-          Find activities near you and connect with people who share your interests
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-[var(--text)]">Discover Activities</h1>
+          <p className="text-[var(--text-secondary)] mt-2">
+            Find activities near you and connect with people who share your interests
+          </p>
+        </div>
+        <Button leftIcon={<Plus size={18} />} onClick={() => navigate('/activities/create')}>
+          Create Activity
+        </Button>
       </div>
+
+      {joinError && (
+        <div className="rounded-lg border border-red-300 bg-red-50 dark:bg-red-900/20 px-4 py-3 text-sm text-red-700 dark:text-red-400">
+          {joinError}
+        </div>
+      )}
+
+      {joinSuccess && (
+        <div className="rounded-lg border border-emerald-300 bg-emerald-50 dark:bg-emerald-900/20 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400">
+          {joinSuccess}
+        </div>
+      )}
 
       {/* Search Bar */}
       <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-4">
@@ -370,29 +377,32 @@ export const ActivitiesPage = () => {
             {activities.map((activity) => (
               <Card key={activity._id} padding="none" hover>
                 <div className="relative">
-                  {activity.image ? (
-                    <img
-                      src={activity.image}
-                      alt={activity.title}
-                      className="aspect-video w-full object-cover rounded-t-lg"
+                  <button
+                    type="button"
+                    className="block w-full text-left"
+                    aria-label={`View details for ${activity.title}`}
+                    onClick={() => navigate(`/activities/${activity._id}`)}
+                  >
+                    <ActivityImage
+                      image={activity.image}
+                      title={activity.title}
+                      category={activity.category}
+                      subcategory={activity.subcategory}
+                      startTime={activity.startTime}
+                      className="rounded-t-lg"
                     />
-                  ) : (
-                    <div className="aspect-video bg-gradient-to-br rounded-t-lg" style={{ backgroundColor: getCategoryColor(activity.category?.name) }}>
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <span className="text-white text-4xl font-bold opacity-20">
-                          {activity.category?.icon || '📅'}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                  <div className="absolute top-2 right-2">
+                  </button>
+                  <div className="absolute top-2 right-2 pointer-events-none">
                     {statusBadge(activity.status)}
                   </div>
                 </div>
 
                 <div className="p-4 space-y-3">
                   <div className="flex items-start justify-between">
-                    <h3 className="font-semibold text-[var(--text)] flex-1 pr-2">
+                    <h3
+                      className="font-semibold text-[var(--text)] flex-1 pr-2 cursor-pointer hover:text-[var(--accent)]"
+                      onClick={() => navigate(`/activities/${activity._id}`)}
+                    >
                       {activity.title}
                     </h3>
                     {participationBadge(activity.participationType)}
@@ -472,11 +482,47 @@ export const ActivitiesPage = () => {
 
                   {/* Action Buttons */}
                   <div className="flex gap-2 pt-2">
-                    <Button size="sm" fullWidth variant="primary">
+                    <Button
+                      size="sm"
+                      fullWidth
+                      variant="primary"
+                      onClick={() => navigate(`/activities/${activity._id}`)}
+                    >
                       View Details
                     </Button>
-                    <Button size="sm" variant="outline">
-                      Join
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      loading={joinMutation.isPending}
+                      disabled={
+                        activity.organizer?._id === user?._id ||
+                        activity.status !== 'open' ||
+                        ['accepted', 'pending', 'completed'].includes(activity.userParticipationStatus ?? '')
+                      }
+                      onClick={() => {
+                        setJoinError(null);
+                        setJoinSuccess(null);
+                        joinMutation.mutate(
+                          { activityId: activity._id },
+                          {
+                            onSuccess: (response) => {
+                              setJoinSuccess(response?.message ?? 'You joined this activity.');
+                              // This page loads activities into local state, not React Query.
+                              fetchActivities(page, false);
+                            },
+                            onError: (error) =>
+                              setJoinError(getErrorMessage(error, 'Could not join the activity.')),
+                          }
+                        );
+                      }}
+                    >
+                      {activity.userParticipationStatus === 'pending'
+                        ? 'Pending'
+                        : ['accepted', 'completed'].includes(activity.userParticipationStatus ?? '')
+                        ? 'Joined'
+                        : activity.participationType === 'approval'
+                        ? 'Request'
+                        : 'Join'}
                     </Button>
                   </div>
                 </div>

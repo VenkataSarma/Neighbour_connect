@@ -1,7 +1,9 @@
 import { Router } from 'express';
-import { body } from 'express-validator';
+import { body, param } from 'express-validator';
 import {
+  getProfilePhoto,
   getProfile,
+  getMyProfile,
   updateProfile,
   updateProfilePhoto,
   completeOnboardingStep,
@@ -17,7 +19,13 @@ import { uploadSingle } from '../middleware/upload';
 
 const router = Router();
 
+// Public: <img> tags cannot send a Bearer token, so photos are served without auth.
+router.get('/:userId/photo', getProfilePhoto);
+
 router.use(protect);
+
+// Get the signed-in user's profile (must come before /:userId)
+router.get('/me', getMyProfile);
 
 // Get any user's profile
 router.get('/:userId', getProfile);
@@ -32,7 +40,7 @@ router.put('/me/photo', uploadSingle('profilePhoto'), updateProfilePhoto);
 router.put(
   '/me/onboarding/:step',
   validateRequest([
-    body('step').isInt({ min: 1, max: 10 }).withMessage('Step must be between 1 and 10'),
+    param('step').isInt({ min: 1, max: 10 }).withMessage('Step must be between 1 and 10'),
     body('data').isObject().withMessage('Step data is required'),
   ]),
   completeOnboardingStep

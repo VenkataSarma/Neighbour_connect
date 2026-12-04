@@ -2,8 +2,32 @@ import { Response, NextFunction } from 'express';
 import Activity from '../models/Activity';
 import ActivityParticipant from '../models/ActivityParticipant';
 import Conversation from '../models/Conversation';
+import UserProfile from '../models/UserProfile';
 import { AuthRequest } from '../middleware/auth';
 import { sendSuccess, sendError } from '../utils/apiResponse';
+import {
+  organizerIdOf,
+  syncActivityParticipants,
+} from '../utils/participants';
+
+/** Undo the participant count, chat membership and history for one join. */
+const rollbackJoin = async (activity: any, userId: string): Promise<void> => {
+  await Activity.findOneAndUpdate(
+    { _id: activity._id, currentParticipants: { $gt: 0 } },
+    {
+      $inc: { currentParticipants: -1 },
+      $set: { status: activity.status === 'full' ? 'open' : activity.status },
+    }
+  );
+  await Conversation.findOneAndUpdate(
+    { activity: activity._id, type: 'activity_group' },
+    { $pull: { participants: userId } }
+  );
+  await UserProfile.findOneAndUpdate(
+    { user: userId, activitiesJoined: { $gt: 0 } },
+    { $inc: { activitiesJoined: -1 } }
+  );
+};
 
 export const joinActivity = async (
   req: AuthRequest,
@@ -31,14 +55,16 @@ export const joinActivity = async (
       return sendError(res, 400, 'Cannot join your own activity');
     }
 
-    // Check if already joined
+    // A previous leave/reject/cancel record can be reactivated; an active one
+    // means the user is already in (or waiting for) this activity.
     const existingParticipant = await ActivityParticipant.findOne({
       activity: activityId,
       user: userId,
     });
 
-    if (existingParticipant) {
-      return sendError(res, 400, 'You have already requested to join this activity');
+    const activeStatuses = ['interested', 'pending', 'accepted', 'completed'];
+    if (existingParticipant && activeStatuses.includes(existingParticipant.status)) {
+      return sendError(res, 400, 'You have already joined or requested to join this activity');
     }
 
     // Check if activity is full
@@ -47,37 +73,52 @@ export const joinActivity = async (
     }
 
     // Determine status based on participation type
-    let status: 'pending' | 'accepted' = 'pending';
+    const status: 'pending' | 'accepted' =
+      activity.participationType === 'open' ? 'accepted' : 'pending';
 
-    if (activity.participationType === 'open') {
-      status = 'accepted';
-      // Atomically increment participant count
-      await Activity.findOneAndUpdate(
-        { _id: activityId, currentParticipants: { $lt: activity.maxParticipants } },
-        { $inc: { currentParticipants: 1 } }
-      );
+    // Count the join immediately, whether it is auto-accepted or awaiting
+    // approval, so the activity card and the user's stats update at once.
+    const updated = await Activity.findOneAndUpdate(
+      { _id: activityId, currentParticipants: { $lt: activity.maxParticipants } },
+      { $inc: { currentParticipants: 1 } },
+      { new: true }
+    );
 
-      // Add to conversation
-      await Conversation.findOneAndUpdate(
-        { activity: activityId, type: 'activity_group' },
-        { $addToSet: { participants: userId } }
-      );
-
-      // Check if activity is now full
-      const updatedActivity = await Activity.findById(activityId);
-      if (updatedActivity && updatedActivity.currentParticipants >= updatedActivity.maxParticipants) {
-        updatedActivity.status = 'full';
-        await updatedActivity.save();
-      }
+    if (!updated) {
+      return sendError(res, 400, 'Activity is full');
     }
 
-    // Create participant record
-    const participant = await ActivityParticipant.create({
-      activity: activityId,
-      user: userId,
-      status,
-      message,
-    });
+    await Conversation.findOneAndUpdate(
+      { activity: activityId, type: 'activity_group' },
+      { $addToSet: { participants: userId } }
+    );
+
+    if (updated.currentParticipants >= updated.maxParticipants) {
+      updated.status = 'full';
+      await updated.save();
+    }
+
+    await UserProfile.findOneAndUpdate(
+      { user: userId },
+      { $inc: { activitiesJoined: 1 } }
+    );
+
+    // Reuse the old record when rejoining so the unique (activity, user) index
+    // is not violated.
+    let participant;
+    if (existingParticipant) {
+      existingParticipant.status = status;
+      existingParticipant.message = message;
+      existingParticipant.respondedAt = undefined;
+      participant = await existingParticipant.save();
+    } else {
+      participant = await ActivityParticipant.create({
+        activity: activityId,
+        user: userId,
+        status,
+        message,
+      });
+    }
 
     const populatedParticipant = await ActivityParticipant.findById(participant._id)
       .populate('user', 'fullName username')
@@ -86,7 +127,9 @@ export const joinActivity = async (
     return sendSuccess(
       res,
       201,
-      status === 'accepted' ? 'Successfully joined activity' : 'Join request sent',
+      status === 'accepted'
+        ? 'You joined this activity. Participant count and your activity history are updated.'
+        : 'Join request sent. The organizer will review it.',
       populatedParticipant
     );
   } catch (error) {
@@ -108,22 +151,13 @@ export const leaveActivity = async (
       user: userId,
     });
 
-    if (!participant) {
+    if (!participant || !['accepted', 'pending', 'completed'].includes(participant.status)) {
       return sendError(res, 404, 'You are not part of this activity');
     }
 
-    if (participant.status === 'accepted') {
-      // Decrement participant count
-      await Activity.findByIdAndUpdate(activityId, {
-        $inc: { currentParticipants: -1 },
-        $set: { status: 'open' },
-      });
-
-      // Remove from conversation
-      await Conversation.findOneAndUpdate(
-        { activity: activityId, type: 'activity_group' },
-        { $pull: { participants: userId } }
-      );
+    const activity = await Activity.findById(activityId);
+    if (activity) {
+      await rollbackJoin(activity, userId as string);
     }
 
     participant.status = 'left';
@@ -157,6 +191,11 @@ export const cancelRequest = async (
     participant.status = 'cancelled';
     await participant.save();
 
+    const activity = await Activity.findById(activityId);
+    if (activity) {
+      await rollbackJoin(activity, userId as string);
+    }
+
     return sendSuccess(res, 200, 'Request cancelled successfully');
   } catch (error) {
     next(error);
@@ -182,11 +221,6 @@ export const approveParticipant = async (
       return sendError(res, 403, 'Only the organizer can approve participants');
     }
 
-    // Check if activity is full
-    if (activity.currentParticipants >= activity.maxParticipants) {
-      return sendError(res, 400, 'Activity is full');
-    }
-
     const participant = await ActivityParticipant.findOne({
       activity: activityId,
       user: userId,
@@ -197,32 +231,15 @@ export const approveParticipant = async (
       return sendError(res, 404, 'Pending participant not found');
     }
 
-    // Atomically increment participant count
-    const updatedActivity = await Activity.findOneAndUpdate(
-      { _id: activityId, currentParticipants: { $lt: activity.maxParticipants } },
-      { $inc: { currentParticipants: 1 } },
-      { new: true }
-    );
-
-    if (!updatedActivity) {
-      return sendError(res, 400, 'Activity is now full');
-    }
-
+    // The join was counted when the request was made; approval only confirms it.
     participant.status = 'accepted';
     participant.respondedAt = new Date();
     await participant.save();
 
-    // Add to conversation
     await Conversation.findOneAndUpdate(
       { activity: activityId, type: 'activity_group' },
       { $addToSet: { participants: userId } }
     );
-
-    // Check if activity is now full
-    if (updatedActivity.currentParticipants >= updatedActivity.maxParticipants) {
-      updatedActivity.status = 'full';
-      await updatedActivity.save();
-    }
 
     return sendSuccess(res, 200, 'Participant approved successfully', participant);
   } catch (error) {
@@ -262,6 +279,8 @@ export const rejectParticipant = async (
     participant.respondedAt = new Date();
     await participant.save();
 
+    await rollbackJoin(activity, userId);
+
     return sendSuccess(res, 200, 'Participant rejected successfully');
   } catch (error) {
     next(error);
@@ -296,18 +315,7 @@ export const removeParticipant = async (
       return sendError(res, 404, 'Accepted participant not found');
     }
 
-    // Decrement participant count
-    await Activity.findByIdAndUpdate(activityId, {
-      $inc: { currentParticipants: -1 },
-      $set: { status: 'open' },
-    });
-
-    // Remove from conversation
-    await Conversation.findOneAndUpdate(
-      { activity: activityId, type: 'activity_group' },
-      { $pull: { participants: userId } }
-    );
-
+    await rollbackJoin(activity, userId);
     await participant.deleteOne();
 
     return sendSuccess(res, 200, 'Participant removed successfully');
@@ -324,12 +332,54 @@ export const getParticipants = async (
   try {
     const activityId = req.params.id;
 
-    const participants = await ActivityParticipant.find({
+    const activity = await Activity.findById(activityId).populate(
+      'organizer',
+      'fullName username'
+    );
+    if (!activity) {
+      return sendError(res, 404, 'Activity not found');
+    }
+
+    // The organizer must always appear in the list, even for older activities
+    // that were created before organizer participation was recorded.
+    await syncActivityParticipants(activity);
+
+    const records = await ActivityParticipant.find({
       activity: activityId,
-      status: { $in: ['accepted', 'pending'] },
+      status: { $in: ['accepted', 'pending', 'completed'] },
     })
       .populate('user', 'fullName username')
-      .sort({ createdAt: 1 });
+      .sort({ createdAt: 1 })
+      .lean();
+
+    const organizerId = organizerIdOf(activity);
+    const validRecords = records.filter((record) => record.user);
+    const userIds = validRecords.map((record) => (record.user as any)._id.toString());
+    const profiles = await UserProfile.find({ user: { $in: userIds } })
+      .select('user profilePhoto')
+      .lean();
+    const photoByUser = new Map(
+      profiles.map((profile) => [profile.user.toString(), profile.profilePhoto])
+    );
+
+    const participants = validRecords.map((record) => {
+      const id = (record.user as any)._id.toString();
+      return {
+        _id: record._id,
+        user: record.user,
+        status: record.status,
+        isOrganizer: id === organizerId,
+        profilePhoto: photoByUser.get(id),
+        joinedAt: record.createdAt,
+      };
+    });
+
+    // Show the organizer first so the mandatory participant is never missed.
+    participants.sort(
+      (a, b) =>
+        Number(b.isOrganizer) - Number(a.isOrganizer) ||
+        new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime()
+    );
 
     return sendSuccess(res, 200, 'Participants retrieved successfully', participants);
   } catch (error) {

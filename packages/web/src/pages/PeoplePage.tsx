@@ -1,14 +1,24 @@
 import { useState, useEffect } from 'react';
-import { Search, Filter, UserPlus, MapPin } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Search, Filter, UserPlus, UserMinus, Undo2, MapPin, Check, MessageCircle } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Card } from '../components/ui/Card';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
-import api from '../lib/api';
+import {
+  getErrorMessage,
+  useConnectionStatus,
+  useRemoveConnection,
+  useRespondToConnectionRequest,
+  useSendConnectionRequest,
+} from '../hooks/useProfile';
+import { useStartDirectConversation } from '../hooks/useMessages';
+import api, { resolveAssetUrl } from '../lib/api';
 
 interface UserProfile {
   _id: string;
+  profilePhoto?: string;
   user: {
     _id: string;
     fullName: string;
@@ -27,6 +37,221 @@ interface UserProfile {
 }
 
 const ALL_INTERESTS = ['All', 'Running', 'Hiking', 'Photography', 'Travel', 'Gaming', 'Music', 'Food', 'Cricket', 'Badminton', 'Football', 'Cycling', 'Yoga', 'Swimming', 'Gym', 'Music', 'Dance', 'Cooking', 'Coding', 'Design', 'Writing'];
+
+const PersonCard = ({ person }: { person: UserProfile }) => {
+  const navigate = useNavigate();
+  const userId = person.user?._id;
+  const { data: connectionStatus } = useConnectionStatus(userId);
+  const status = connectionStatus?.status ?? 'none';
+  const isRequester = connectionStatus?.isRequester ?? false;
+  const connectionId = connectionStatus?.connectionId;
+
+  const connectMutation = useSendConnectionRequest();
+  const removeMutation = useRemoveConnection();
+  const respondMutation = useRespondToConnectionRequest();
+  const startConversation = useStartDirectConversation();
+  const [connectError, setConnectError] = useState<string | null>(null);
+
+  const openProfile = () => userId && navigate(`/profile/${userId}`);
+
+  const handleMessage = () => {
+    if (!userId) return;
+    setConnectError(null);
+    startConversation.mutate(userId, {
+      onSuccess: (conversation) => navigate(`/messages/${conversation._id}`),
+      onError: (error) =>
+        setConnectError(getErrorMessage(error, 'Could not open the conversation.')),
+    });
+  };
+
+  const handleConnect = () => {
+    if (!userId) return;
+    setConnectError(null);
+    connectMutation.mutate(userId, {
+      onError: (error) =>
+        setConnectError(getErrorMessage(error, 'Could not send the connection request.')),
+    });
+  };
+
+  const handleRemove = () => {
+    if (!connectionId) return;
+    setConnectError(null);
+    removeMutation.mutate(connectionId, {
+      onError: (error) =>
+        setConnectError(getErrorMessage(error, 'Could not withdraw the connection.')),
+    });
+  };
+
+  const handleRespond = (action: 'accept' | 'reject') => {
+    if (!connectionId) return;
+    setConnectError(null);
+    respondMutation.mutate(
+      { connectionId, action },
+      {
+        onError: (error) =>
+          setConnectError(getErrorMessage(error, 'Could not update the connection request.')),
+      }
+    );
+  };
+
+  return (
+    <Card key={person._id} padding="lg" hover>
+      <div className="text-center">
+        <button
+          type="button"
+          onClick={openProfile}
+          className="mx-auto mb-4 block rounded-full transition-transform hover:scale-105"
+          aria-label={`View ${person.user?.fullName || 'user'}'s profile`}
+        >
+          <Avatar size="xl" src={resolveAssetUrl(person.profilePhoto)} fallback={person.user?.fullName || 'User'} />
+        </button>
+        <button
+          type="button"
+          onClick={openProfile}
+          className="hover:underline"
+        >
+          <h3 className="font-semibold text-[var(--text)] mb-1">{person.user?.fullName || 'User'}</h3>
+        </button>
+        <p className="text-sm text-[var(--text-secondary)] mb-4">@{person.user?.username || 'user'}</p>
+        <p className="text-sm text-[var(--text-secondary)] mb-4 line-clamp-2">
+          {person.bio || `${person.occupation || 'Professional'} | ${person.city}, ${person.locality}`}
+        </p>
+
+        {/* Interests */}
+        <div className="flex flex-wrap gap-2 justify-center mb-4">
+          {person.interests?.slice(0, 5).map((interest) => (
+            <Badge key={interest} variant="default" size="sm">
+              {interest}
+            </Badge>
+          ))}
+        </div>
+
+        {/* Stats */}
+        <div className="flex justify-center gap-4 mb-4 text-sm">
+          <div className="text-center">
+            <div className="font-semibold text-[var(--text)]">{person.activitiesCreated || 0}</div>
+            <div className="text-[var(--text-secondary)]">Created</div>
+          </div>
+          <div className="text-center">
+            <div className="font-semibold text-[var(--text)]">{person.activitiesJoined || 0}</div>
+            <div className="text-[var(--text-secondary)]">Joined</div>
+          </div>
+          <div className="text-center">
+            <div className="font-semibold text-[var(--text)]">{person.connectionsCount || 0}</div>
+            <div className="text-[var(--text-secondary)]">Connections</div>
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="flex gap-2">
+          {status === 'none' && (
+            <Button
+              size="sm"
+              fullWidth
+              leftIcon={<UserPlus size={16} />}
+              loading={connectMutation.isPending}
+              onClick={handleConnect}
+            >
+              Connect
+            </Button>
+          )}
+
+          {status === 'pending' && isRequester && (
+            <Button
+              size="sm"
+              variant="secondary"
+              fullWidth
+              leftIcon={<Undo2 size={16} />}
+              loading={removeMutation.isPending}
+              onClick={handleRemove}
+            >
+              Withdraw
+            </Button>
+          )}
+
+          {status === 'pending' && !isRequester && (
+            <div className="flex flex-1 gap-2">
+              <Button
+                size="sm"
+                fullWidth
+                loading={respondMutation.isPending}
+                onClick={() => handleRespond('accept')}
+              >
+                Accept
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                fullWidth
+                loading={respondMutation.isPending}
+                onClick={() => handleRespond('reject')}
+              >
+                Decline
+              </Button>
+            </div>
+          )}
+
+          {status === 'accepted' && (
+            <Button
+              size="sm"
+              variant="secondary"
+              fullWidth
+              leftIcon={<UserMinus size={16} />}
+              loading={removeMutation.isPending}
+              onClick={handleRemove}
+            >
+              Unconnect
+            </Button>
+          )}
+
+          {status === 'rejected' && (
+            <Button
+              size="sm"
+              variant="secondary"
+              fullWidth
+              leftIcon={<Undo2 size={16} />}
+              loading={removeMutation.isPending}
+              onClick={handleRemove}
+            >
+              Remove
+            </Button>
+          )}
+
+          <Button
+            size="sm"
+            variant="secondary"
+            fullWidth
+            leftIcon={<MessageCircle size={16} />}
+            loading={startConversation.isPending}
+            onClick={handleMessage}
+          >
+            {status === 'accepted' ? 'Message' : 'Message request'}
+          </Button>
+
+          <Button size="sm" variant="outline" onClick={openProfile}>
+            View Profile
+          </Button>
+        </div>
+
+        {status === 'accepted' && (
+          <p className="mt-2 flex items-center justify-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
+            <Check size={12} /> Connected
+          </p>
+        )}
+        {status === 'pending' && isRequester && (
+          <p className="mt-2 text-xs text-[var(--text-secondary)]">Request sent — you can withdraw it.</p>
+        )}
+        {status === 'pending' && !isRequester && (
+          <p className="mt-2 text-xs text-[var(--text-secondary)]">Wants to connect with you.</p>
+        )}
+
+        {connectError && (
+          <p className="mt-2 text-xs text-red-600 dark:text-red-400">{connectError}</p>
+        )}
+      </div>
+    </Card>
+  );
+};
 
 export const PeoplePage = () => {
   const [people, setPeople] = useState<UserProfile[]>([]);
@@ -172,53 +397,7 @@ export const PeoplePage = () => {
           {/* People Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {people.map((person) => (
-              <Card key={person._id} padding="lg" hover>
-                <div className="text-center">
-                  <div className="flex justify-center mb-4">
-                    <Avatar size="xl" fallback={person.user?.fullName || 'User'} />
-                  </div>
-                  <h3 className="font-semibold text-[var(--text)] mb-1">{person.user?.fullName || 'User'}</h3>
-                  <p className="text-sm text-[var(--text-secondary)] mb-4">@{person.user?.username || 'user'}</p>
-                  <p className="text-sm text-[var(--text-secondary)] mb-4 line-clamp-2">
-                    {person.bio || `${person.occupation || 'Professional'} | ${person.city}, ${person.locality}`}
-                  </p>
-
-                  {/* Interests */}
-                  <div className="flex flex-wrap gap-2 justify-center mb-4">
-                    {person.interests?.slice(0, 5).map((interest) => (
-                      <Badge key={interest} variant="default" size="sm">
-                        {interest}
-                      </Badge>
-                    ))}
-                  </div>
-
-                  {/* Stats */}
-                  <div className="flex justify-center gap-4 mb-4 text-sm">
-                    <div className="text-center">
-                      <div className="font-semibold text-[var(--text)]">{person.activitiesCreated || 0}</div>
-                      <div className="text-[var(--text-secondary)]">Created</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="font-semibold text-[var(--text)]">{person.activitiesJoined || 0}</div>
-                      <div className="text-[var(--text-secondary)]">Joined</div>
-                    </div>
-                    <div className="text-center">
-                      <div className="font-semibold text-[var(--text)]">{person.connectionsCount || 0}</div>
-                      <div className="text-[var(--text-secondary)]">Connections</div>
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex gap-2">
-                    <Button size="sm" fullWidth leftIcon={<UserPlus size={16} />}>
-                      Connect
-                    </Button>
-                    <Button size="sm" variant="outline">
-                      View Profile
-                    </Button>
-                  </div>
-                </div>
-              </Card>
+              <PersonCard key={person._id} person={person} />
             ))}
           </div>
 

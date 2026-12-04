@@ -54,6 +54,12 @@ export const errorHandler = (
     message = 'Your session has expired. Please login again.';
   }
   // Multer file upload errors
+  else if (err.name === 'MulterError') {
+    statusCode = 400;
+    message = err.message === 'File too large'
+      ? 'Image is too large. Maximum size is 5 MB.'
+      : err.message;
+  }
   else if (err.message && err.message.includes('file')) {
     statusCode = 400;
     message = err.message;

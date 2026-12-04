@@ -10,6 +10,9 @@ export interface IActivity extends Document {
   categoryName: string;
   subcategory?: string;
   image?: string;
+  /** Raw image bytes stored in MongoDB; excluded from normal activity queries. */
+  imageData?: Buffer;
+  imageMimeType?: string;
   organizer: Types.ObjectId;
   date: Date;
   startTime: string;
@@ -55,6 +58,8 @@ const activitySchema = new Schema<IActivity>(
     categoryName: { type: String, required: true },
     subcategory: { type: String, trim: true },
     image: { type: String },
+    imageData: { type: Buffer, select: false },
+    imageMimeType: { type: String },
     organizer: {
       type: Schema.Types.ObjectId,
       ref: 'User',

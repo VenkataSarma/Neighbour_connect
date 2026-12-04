@@ -4,10 +4,13 @@ import { useTheme } from '../../store/themeStore';
 import { Bell, MessageCircle, Menu, Moon, Sun, User, LogOut, Settings, Calendar, Users, Home } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
 import { useState } from 'react';
+import { resolveAssetUrl } from '../../lib/api';
+import { useUnreadNotificationCount } from '../../hooks/useNotifications';
 
 export const AppLayout = () => {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { data: unreadCount = 0 } = useUnreadNotificationCount();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
 
@@ -56,6 +59,11 @@ export const AppLayout = () => {
 
               <Link to="/notifications" className="p-2 rounded-lg hover:bg-[var(--accent-light)] text-[var(--text)] transition-colors relative">
                 <Bell size={20} />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-semibold flex items-center justify-center">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
               </Link>
 
               {/* User menu */}
@@ -64,7 +72,7 @@ export const AppLayout = () => {
                   onClick={() => setShowUserMenu(!showUserMenu)}
                   className="flex items-center gap-2"
                 >
-                  <Avatar src={user?.profile?.profilePhoto} fallback={user?.fullName} size="sm" />
+                  <Avatar src={resolveAssetUrl(user?.profile?.profilePhoto)} fallback={user?.fullName} size="sm" />
                 </button>
 
                 {showUserMenu && (

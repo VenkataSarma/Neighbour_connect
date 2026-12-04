@@ -1,7 +1,13 @@
-import { useAuth } from '../store/authStore';
+import { useMyProfile, useUpdateLocation, getErrorMessage } from '../hooks/useProfile';
 import api from '../lib/api';
 import { useEffect, useState } from 'react';
-import { MapPin, Calendar, Clock, Shield } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { MapPin, Calendar, Clock, Shield, ArrowRight } from 'lucide-react';
+import { useAuth } from '../store/authStore';
+import {
+  LocationPicker,
+  type LocationValue,
+} from '../components/ui/LocationPicker';
 
 interface Activity {
   _id: string;
@@ -40,81 +46,46 @@ interface Activity {
 }
 
 export const DashboardPage = () => {
+  // The profile endpoint owns these counters, so read them from the same
+  // cached resource the rest of the app updates after create/join actions.
+  const { data: profile } = useMyProfile();
   const { user } = useAuth();
-  const [stats, setStats] = useState({ activitiesJoined: 0, activitiesCreated: 0, connections: 0 });
+  const historyBase = `/history/${user?._id ?? ''}`;
+  const stats = {
+    activitiesJoined: profile?.activitiesJoined ?? 0,
+    activitiesCreated: profile?.activitiesCreated ?? 0,
+    connections: profile?.connectionsCount ?? 0,
+  };
   const [todayActivities, setTodayActivities] = useState<Activity[]>([]);
   const [nearbyActivities, setNearbyActivities] = useState<Activity[]>([]);
   const [loadingToday, setLoadingToday] = useState(true);
   const [loadingNearby, setLoadingNearby] = useState(true);
-  const [locationEnabled, setLocationEnabled] = useState(false);
-  const [_userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [locationError, setLocationError] = useState<string | null>(null);
+  const [location, setLocation] = useState<LocationValue>(() => ({
+    coordinates: profile?.location?.coordinates ?? [78.4867, 17.385],
+    city: profile?.city ?? '',
+    locality: profile?.locality ?? '',
+  }));
+  const [locationMessage, setLocationMessage] = useState<string | null>(null);
+  const locationMutation = useUpdateLocation();
 
-  // Fetch user stats
+  // Use the location saved on the profile as the starting point; no browser
+  // permission prompt is needed until the user asks for their device location.
   useEffect(() => {
-    const fetchStats = async () => {
-      if (user?._id) {
-        try {
-          const profileRes = await api.get(`/profiles/${user._id}`);
-          if (profileRes.data?.data) {
-            setStats({
-              activitiesJoined: profileRes.data.data.activitiesJoined || 0,
-              activitiesCreated: profileRes.data.data.activitiesCreated || 0,
-              connections: profileRes.data.data.connectionsCount || 0,
-            });
-          }
-        } catch (error) {
-          console.error('Failed to fetch stats:', error);
-        }
-      }
-    };
-    fetchStats();
-  }, [user]);
+    if (!profile) return;
+    setLocation({
+      coordinates: profile.location?.coordinates ?? [78.4867, 17.385],
+      city: profile.city ?? '',
+      locality: profile.locality ?? '',
+    });
+  }, [profile?.city, profile?.locality, profile?.location?.coordinates]);
 
-  // Check if location permission was previously granted
-  useEffect(() => {
-    if ('geolocation' in navigator) {
-      navigator.permissions.query({ name: 'geolocation' }).then((permission) => {
-        if (permission.state === 'granted') {
-          setLocationEnabled(true);
-          getCurrentLocation();
-        }
-      });
-    }
-  }, []);
-
-  const getCurrentLocation = () => {
-    if (!('geolocation' in navigator)) {
-      setLocationError('Geolocation is not supported by your browser');
-      return;
-    }
-
-    setLocationError(null);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const coords = {
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        };
-        setUserLocation(coords);
-        setLocationEnabled(true);
-        fetchNearbyActivities(coords);
-      },
-      (error) => {
-        setLocationError(error.message);
-        setLocationEnabled(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-    );
-  };
-
-  const fetchNearbyActivities = async (coords: { lat: number; lng: number }) => {
+  const fetchNearbyActivities = async (coordinates: [number, number]) => {
     try {
       setLoadingNearby(true);
       const { data } = await api.get('/activities/nearby', {
         params: {
-          longitude: coords.lng,
-          latitude: coords.lat,
+          longitude: coordinates[0],
+          latitude: coordinates[1],
           radius: 10000, // 10km radius
         },
       });
@@ -125,6 +96,20 @@ export const DashboardPage = () => {
     } finally {
       setLoadingNearby(false);
     }
+  };
+
+  // Nearby results follow the selected/written location immediately.
+  useEffect(() => {
+    void fetchNearbyActivities(location.coordinates);
+  }, [location.coordinates[0], location.coordinates[1]]);
+
+  const saveLocation = (value: LocationValue) => {
+    setLocationMessage(null);
+    locationMutation.mutate(value, {
+      onSuccess: () => setLocationMessage('Location saved to your profile.'),
+      onError: (error) =>
+        setLocationMessage(getErrorMessage(error, 'Could not save your location.')),
+    });
   };
 
   // Fetch today's activities
@@ -165,10 +150,6 @@ export const DashboardPage = () => {
     return `${hour12}:${minutes} ${ampm}`;
   };
 
-  const requestLocation = () => {
-    getCurrentLocation();
-  };
-
   return (
     <div className="space-y-8">
       {/* Welcome Section */}
@@ -181,30 +162,45 @@ export const DashboardPage = () => {
 
       {/* Quick Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-6">
+        <Link
+          to={`${historyBase}?tab=joined`}
+          className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-6 transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-light)]"
+        >
           <div className="flex items-center gap-2 mb-2">
             <MapPin className="text-[var(--accent)]" size={20} />
             <h3 className="font-semibold text-[var(--text)]">Activities Joined</h3>
+            <ArrowRight className="ml-auto text-[var(--accent)]" size={16} />
           </div>
           <div className="text-3xl font-bold text-[var(--accent)]">{stats.activitiesJoined}</div>
           <div className="text-[var(--text-secondary)] text-sm">Total activities you've participated in</div>
-        </div>
-        <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-6">
+          <div className="mt-2 text-xs font-medium text-[var(--accent)]">View history →</div>
+        </Link>
+        <Link
+          to={`${historyBase}?tab=created`}
+          className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-6 transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-light)]"
+        >
           <div className="flex items-center gap-2 mb-2">
             <Calendar className="text-[var(--accent)]" size={20} />
             <h3 className="font-semibold text-[var(--text)]">Activities Created</h3>
+            <ArrowRight className="ml-auto text-[var(--accent)]" size={16} />
           </div>
           <div className="text-3xl font-bold text-[var(--accent)]">{stats.activitiesCreated}</div>
           <div className="text-[var(--text-secondary)] text-sm">Total activities you've organized</div>
-        </div>
-        <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-6">
+          <div className="mt-2 text-xs font-medium text-[var(--accent)]">View history →</div>
+        </Link>
+        <Link
+          to={`${historyBase}?tab=connections`}
+          className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-6 transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-light)]"
+        >
           <div className="flex items-center gap-2 mb-2">
             <Shield className="text-[var(--accent)]" size={20} />
             <h3 className="font-semibold text-[var(--text)]">Connections</h3>
+            <ArrowRight className="ml-auto text-[var(--accent)]" size={16} />
           </div>
           <div className="text-3xl font-bold text-[var(--accent)]">{stats.connections}</div>
           <div className="text-[var(--text-secondary)] text-sm">People you're connected with</div>
-        </div>
+          <div className="mt-2 text-xs font-medium text-[var(--accent)]">View history →</div>
+        </Link>
       </div>
 
       {/* Activities Today */}
@@ -285,38 +281,24 @@ export const DashboardPage = () => {
             <MapPin className="text-[var(--accent)]" size={24} />
             <h2 className="text-2xl font-bold text-[var(--text)]">Nearby Activities</h2>
           </div>
-          {!locationEnabled ? (
-            <button
-              onClick={requestLocation}
-              disabled={loadingNearby}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--accent)] text-white rounded-lg hover:opacity-90 transition-all text-sm font-medium"
-            >
-              <MapPin size={16} />
-              <span>Enable Location</span>
-            </button>
-          ) : (
-            <span className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-full text-xs font-medium">
-              <MapPin size={12} />
-              <span>Location Active</span>
-            </span>
-          )}
+          <span className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-full text-xs font-medium">
+            <MapPin size={12} />
+            <span>Location Active</span>
+          </span>
         </div>
 
-        {locationError && (
-          <div className="mb-4 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
-            <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
-              <Shield size={18} />
-              <span className="text-sm">{locationError}</span>
-            </div>
-            <button
-              onClick={requestLocation}
-              className="mt-2 text-sm text-[var(--accent)] hover:underline"
-            >
-              Try Again
-            </button>
-          </div>
+        <LocationPicker
+          value={location}
+          saving={locationMutation.isPending}
+          onChange={setLocation}
+          onSave={saveLocation}
+        />
+
+        {locationMessage && (
+          <p className="mt-3 text-sm text-[var(--accent)]">{locationMessage}</p>
         )}
 
+        <div className="mt-4">
         {loadingNearby ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3].map((i) => (
@@ -334,7 +316,7 @@ export const DashboardPage = () => {
           </div>
         ) : nearbyActivities.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {nearbyActivities.map((activity) => (
+            {nearbyActivities.slice(0, 3).map((activity) => (
               <div key={activity._id} className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 hover:shadow-md transition-shadow">
                 <div className="flex items-start justify-between mb-2">
                   <h3 className="font-semibold text-[var(--text)] flex-1 pr-2">{activity.title}</h3>
@@ -368,18 +350,24 @@ export const DashboardPage = () => {
           <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-8 text-center">
             <MapPin className="w-12 h-12 text-[var(--text-secondary)] mx-auto mb-4 opacity-50" />
             <h3 className="text-xl font-semibold text-[var(--text)] mb-2">No nearby activities found</h3>
-            <p className="text-[var(--text-secondary)] mb-4">
-              Try expanding your search radius or check back later for new activities in your area!
+            <p className="text-[var(--text-secondary)]">
+              Choose another area in the location box above, or check back later.
             </p>
-            <button
-              onClick={requestLocation}
-              className="inline-flex items-center gap-2 text-[var(--accent)] hover:underline font-medium"
-            >
-              <span>Refresh Location</span>
-              <span>→</span>
-            </button>
           </div>
         )}
+
+        {nearbyActivities.length > 0 && (
+          <div className="mt-4 text-center">
+            <Link
+              to="/activities"
+              className="inline-flex items-center gap-2 rounded-lg border-2 border-[var(--accent)] px-6 py-2 text-sm font-medium text-[var(--accent)] transition-colors hover:bg-[var(--accent-light)]"
+            >
+              View all activities
+              <ArrowRight size={16} />
+            </Link>
+          </div>
+        )}
+        </div>
       </div>
     </div>
   );

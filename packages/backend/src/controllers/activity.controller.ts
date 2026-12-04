@@ -3,9 +3,41 @@ import Activity from '../models/Activity';
 import Category from '../models/Category';
 import ActivityParticipant from '../models/ActivityParticipant';
 import Conversation from '../models/Conversation';
+import UserProfile from '../models/UserProfile';
 import { AuthRequest } from '../middleware/auth';
 import { sendSuccess, sendError } from '../utils/apiResponse';
 import { getPagination, getPaginationMeta } from '../utils/pagination';
+import {
+  syncActivityParticipants,
+  syncActivitiesParticipants,
+} from '../utils/participants';
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+
+/** Short URL clients use to fetch the real image bytes from MongoDB. */
+const buildImagePath = (activityId: string): string =>
+  `/activities/${activityId}/image?v=${Date.now()}`;
+
+/** Public route: <img> tags cannot send a Bearer token. */
+export const getActivityImage = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void | Response> => {
+  try {
+    const activity = await Activity.findById(req.params.id).select('+imageData imageMimeType');
+
+    if (!activity?.imageData) {
+      return sendError(res, 404, 'Activity image not found');
+    }
+
+    res.setHeader('Content-Type', activity.imageMimeType || 'image/jpeg');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.send(activity.imageData);
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const createActivity = async (
   req: AuthRequest,
@@ -18,6 +50,9 @@ export const createActivity = async (
       ...req.body,
       organizer: userId,
       status: 'open',
+      // The organizer is always the first participant, so the count starts at 1
+      // and becomes 2 as soon as somebody else joins.
+      currentParticipants: 1,
     };
 
     // Verify category exists
@@ -28,8 +63,29 @@ export const createActivity = async (
 
     activityData.categoryName = category.name;
 
-    // Create activity
-    const activity = await Activity.create(activityData);
+    if (req.file) {
+      if (!ALLOWED_IMAGE_TYPES.includes(req.file.mimetype)) {
+        return sendError(res, 400, 'Only JPEG, PNG and WebP images are allowed');
+      }
+      activityData.imageData = req.file.buffer;
+      activityData.imageMimeType = req.file.mimetype;
+    }
+
+    // Create activity. Using a document (rather than Activity.create) lets us
+    // derive the image URL from the generated id before the first save.
+    const activity = new Activity(activityData);
+    if (req.file) {
+      activity.image = buildImagePath(activity._id.toString());
+    }
+    await activity.save();
+
+    // The organizer is a participant too. Recording it explicitly keeps the
+    // join/history/counter logic consistent with everyone else's.
+    await ActivityParticipant.create({
+      activity: activity._id,
+      user: userId,
+      status: 'accepted',
+    });
 
     // Create activity group conversation
     await Conversation.create({
@@ -38,6 +94,13 @@ export const createActivity = async (
       activity: activity._id,
       isActive: true,
     });
+
+    // Keep the profile counters in sync so the dashboard's "Activities Created"
+    // and "Activities Joined" stats reflect the new activity immediately.
+    await UserProfile.findOneAndUpdate(
+      { user: userId },
+      { $inc: { activitiesCreated: 1, activitiesJoined: 1 } }
+    );
 
     const populatedActivity = await Activity.findById(activity._id)
       .populate('organizer', 'fullName username')
@@ -79,9 +142,35 @@ export const getActivities = async (
       .skip(skip)
       .limit(limit);
 
+    // Organizer is always a participant; normalise counts before returning.
+    await syncActivitiesParticipants(activities);
+
+    // Let the UI show the signed-in user's real participation state per card.
+    let statusByActivity = new Map<string, string>();
+    if (req.user?.userId && activities.length) {
+      const participations = await ActivityParticipant.find({
+        activity: { $in: activities.map((activity) => activity._id) },
+        user: req.user.userId,
+        status: { $in: ['interested', 'pending', 'accepted', 'completed'] },
+      })
+        .select('activity status')
+        .lean();
+      statusByActivity = new Map(
+        participations.map((participation) => [
+          participation.activity.toString(),
+          participation.status,
+        ])
+      );
+    }
+
+    const activitiesWithStatus = activities.map((activity) => ({
+      ...activity.toObject(),
+      userParticipationStatus: statusByActivity.get(activity._id.toString()) ?? null,
+    }));
+
     const meta = getPaginationMeta(total, page, limit);
 
-    return sendSuccess(res, 200, 'Activities retrieved successfully', activities, meta);
+    return sendSuccess(res, 200, 'Activities retrieved successfully', activitiesWithStatus, meta);
   } catch (error) {
     next(error);
   }
@@ -101,7 +190,23 @@ export const getActivityById = async (
       return sendError(res, 404, 'Activity not found');
     }
 
-    return sendSuccess(res, 200, 'Activity retrieved successfully', activity);
+    // Keep the organizer in the list and the count based on real participants.
+    await syncActivityParticipants(activity);
+
+    const participation = req.user?.userId
+      ? await ActivityParticipant.findOne({
+          activity: activity._id,
+          user: req.user.userId,
+          status: { $in: ['interested', 'pending', 'accepted', 'completed'] },
+        })
+          .select('status')
+          .lean()
+      : null;
+
+    return sendSuccess(res, 200, 'Activity retrieved successfully', {
+      ...activity.toObject(),
+      userParticipationStatus: participation?.status ?? null,
+    });
   } catch (error) {
     next(error);
   }
@@ -129,9 +234,20 @@ export const updateActivity = async (
       return sendError(res, 400, `Cannot update ${activity.status} activity`);
     }
 
+    const updates: Record<string, unknown> = { ...req.body };
+
+    if (req.file) {
+      if (!ALLOWED_IMAGE_TYPES.includes(req.file.mimetype)) {
+        return sendError(res, 400, 'Only JPEG, PNG and WebP images are allowed');
+      }
+      updates.imageData = req.file.buffer;
+      updates.imageMimeType = req.file.mimetype;
+      updates.image = buildImagePath(req.params.id);
+    }
+
     const updatedActivity = await Activity.findByIdAndUpdate(
       req.params.id,
-      { $set: req.body },
+      { $set: updates },
       { new: true, runValidators: true }
     ).populate('organizer', 'fullName username').populate('category', 'name slug icon');
 
@@ -190,18 +306,34 @@ export const deleteActivity = async (
       return sendError(res, 403, 'Only the organizer can delete this activity');
     }
 
-    // Check if there are accepted participants
-    const acceptedCount = await ActivityParticipant.countDocuments({
-      activity: activity._id,
-      status: 'accepted',
-    });
+    // Deleting is a full rollback: remove participants and their group chat so
+    // the organizer can always reverse a decision, even after people joined.
+    const participants = await ActivityParticipant.find({ activity: activity._id })
+      .select('user status');
+    const joinedUserIds = Array.from(
+      new Set(
+        participants
+          .filter((participant) => ['pending', 'accepted', 'completed'].includes(participant.status))
+          .map((participant) => participant.user.toString())
+      )
+    );
 
-    if (acceptedCount > 0) {
-      return sendError(res, 400, 'Cannot delete activity with accepted participants. Cancel it instead.');
-    }
+    await ActivityParticipant.deleteMany({ activity: activity._id });
+    await Conversation.deleteMany({ activity: activity._id });
+    await Activity.findByIdAndDelete(activity._id);
 
-    await Activity.findByIdAndDelete(req.params.id);
-    await ActivityParticipant.deleteMany({ activity: req.params.id });
+    await Promise.all([
+      ...joinedUserIds.map((userId) =>
+        UserProfile.findOneAndUpdate(
+          { user: userId, activitiesJoined: { $gt: 0 } },
+          { $inc: { activitiesJoined: -1 } }
+        )
+      ),
+      UserProfile.findOneAndUpdate(
+        { user: activity.organizer, activitiesCreated: { $gt: 0 } },
+        { $inc: { activitiesCreated: -1 } }
+      ),
+    ]);
 
     return sendSuccess(res, 200, 'Activity deleted successfully');
   } catch (error) {
@@ -237,6 +369,8 @@ export const getNearbyActivities = async (
       .populate('category', 'name slug icon')
       .limit(20);
 
+    await syncActivitiesParticipants(activities);
+
     return sendSuccess(res, 200, 'Nearby activities retrieved successfully', activities);
   } catch (error) {
     next(error);
@@ -266,6 +400,8 @@ export const getTodayActivities = async (
       .populate('category', 'name slug icon')
       .sort({ date: 1, startTime: 1 });
 
+    await syncActivitiesParticipants(activities);
+
     return sendSuccess(res, 200, 'Today\'s activities retrieved successfully', activities);
   } catch (error) {
     next(error);
@@ -281,6 +417,8 @@ export const getMyActivities = async (
     const activities = await Activity.find({ organizer: req.user?.userId })
       .populate('category', 'name slug icon')
       .sort({ createdAt: -1 });
+
+    await syncActivitiesParticipants(activities);
 
     return sendSuccess(res, 200, 'Your activities retrieved successfully', activities);
   } catch (error) {
@@ -306,6 +444,7 @@ export const getMyParticipations = async (
     });
 
     const activities = participations.map((p) => p.activity);
+    await syncActivitiesParticipants(activities);
 
     return sendSuccess(res, 200, 'Your participations retrieved successfully', activities);
   } catch (error) {
@@ -336,6 +475,8 @@ export const searchActivities = async (
       .populate('organizer', 'fullName username')
       .populate('category', 'name slug icon')
       .limit(20);
+
+    await syncActivitiesParticipants(activities);
 
     return sendSuccess(res, 200, 'Search results retrieved successfully', activities);
   } catch (error) {

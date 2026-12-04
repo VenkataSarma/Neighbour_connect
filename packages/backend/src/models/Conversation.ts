@@ -1,5 +1,8 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
+export type ConversationMode = 'normal' | 'request';
+export type MessageRequestStatus = 'none' | 'pending' | 'accepted' | 'declined' | 'ignored';
+
 export interface IConversation extends Document {
   type: 'direct' | 'activity_group';
   participants: mongoose.Types.ObjectId[];
@@ -8,6 +11,10 @@ export interface IConversation extends Document {
   lastMessageAt?: Date;
   unreadCounts: Map<string, number>;
   isActive: boolean;
+  /** Direct chats between connections are normal; others start as requests. */
+  mode: ConversationMode;
+  requestStatus: MessageRequestStatus;
+  requestSender?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -44,6 +51,20 @@ const conversationSchema = new Schema<IConversation>(
     isActive: {
       type: Boolean,
       default: true,
+    },
+    mode: {
+      type: String,
+      enum: ['normal', 'request'],
+      default: 'normal',
+    },
+    requestStatus: {
+      type: String,
+      enum: ['none', 'pending', 'accepted', 'declined', 'ignored'],
+      default: 'none',
+    },
+    requestSender: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
     },
   },
   {

@@ -1,23 +1,36 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminLayout } from './components/layout/AdminLayout';
+import { ProtectedRoute } from './components/ProtectedRoute';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { UserManagementPage } from './pages/UserManagementPage';
 import { CategoryManagementPage } from './pages/CategoryManagementPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { LoginPage } from './pages/LoginPage';
 
 export const AdminApp = () => {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<AdminDashboard />} />
-          <Route path="users" element={<UserManagementPage />} />
-          <Route path="categories" element={<CategoryManagementPage />} />
-          <Route path="reports" element={<ReportsPage />} />
-          <Route path="activities" element={<div>Activity Moderation Page (Coming Soon)</div>} />
-          <Route path="settings" element={<div>System Settings Page (Coming Soon)</div>} />
+        <Route path="/login" element={<LoginPage />} />
+
+        <Route element={<ProtectedRoute />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="users" element={<UserManagementPage />} />
+            <Route path="categories" element={<CategoryManagementPage />} />
+            <Route path="reports" element={<ReportsPage />} />
+            <Route
+              path="activities"
+              element={<div>Activity Moderation Page (Coming Soon)</div>}
+            />
+            <Route
+              path="settings"
+              element={<div>System Settings Page (Coming Soon)</div>}
+            />
+          </Route>
         </Route>
+
+        <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>
     </BrowserRouter>
   );

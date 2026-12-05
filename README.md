@@ -204,6 +204,25 @@ The backend will:
 - ✅ Start on http://localhost:5000
 - ✅ Initialize Socket.IO for real-time features
 
+### Admin App Setup
+
+```bash
+cd packages/admin
+cp .env.example .env   # points at the backend API
+npm run dev            # http://localhost:5174
+```
+
+The admin app requires an account with the `admin` role. Promotions are explicit —
+no default admin or password is seeded:
+
+```bash
+# From the repo root: promote an existing registered account to admin
+npm run admin:promote -- you@example.com
+```
+
+Then sign in at http://localhost:5174/login. Every admin endpoint is also guarded
+server-side with `restrictTo('admin')`, so the UI guard is not the only protection.
+
 ### Test Backend
 
 ```bash

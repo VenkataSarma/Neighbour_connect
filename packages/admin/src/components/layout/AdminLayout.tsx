@@ -1,27 +1,44 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   LayoutDashboard,
   Users,
   Activity,
-  Category,
+  Tags,
   AlertCircle,
   Settings,
-  LogOut
+  LogOut,
 } from 'lucide-react';
 import { Outlet, useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../../store/authStore';
 
 export const AdminLayout = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
 
   const menuItems = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/admin' },
     { icon: Users, label: 'User Management', path: '/admin/users' },
     { icon: Activity, label: 'Activity Moderation', path: '/admin/activities' },
-    { icon: Category, label: 'Categories', path: '/admin/categories' },
+    { icon: Tags, label: 'Categories', path: '/admin/categories' },
     { icon: AlertCircle, label: 'Reports', path: '/admin/reports' },
     { icon: Settings, label: 'System Settings', path: '/admin/settings' },
   ];
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
+
+  const displayName = user?.fullName || user?.username || 'Admin';
+  const displayEmail = user?.email || '';
+  const initials = displayName
+    .split(' ')
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
 
   return (
     <div className="flex h-screen bg-slate-50 dark:bg-slate-950">
@@ -49,7 +66,7 @@ export const AdminLayout = () => {
 
         <div className="p-4 border-t border-slate-200 dark:border-slate-800">
           <button
-            onClick={() => navigate('/login')}
+            onClick={handleLogout}
             className="flex items-center gap-3 p-3 w-full rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
           >
             <LogOut size={20} />
@@ -64,10 +81,12 @@ export const AdminLayout = () => {
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Admin Control Panel</h2>
           <div className="flex items-center gap-4">
             <div className="text-right">
-              <div className="text-sm font-medium text-slate-900 dark:text-white">Super Admin</div>
-              <div className="text-xs text-slate-500">admin@neighbourhood.com</div>
+              <div className="text-sm font-medium text-slate-900 dark:text-white">{displayName}</div>
+              <div className="text-xs text-slate-500">{displayEmail}</div>
             </div>
-            <div className="w-8 h-8 rounded-full bg-sky-500 flex items-center justify-center text-white text-xs font-bold">SA</div>
+            <div className="w-8 h-8 rounded-full bg-sky-500 flex items-center justify-center text-white text-xs font-bold">
+              {initials || 'A'}
+            </div>
           </div>
         </header>
         <main className="p-8">

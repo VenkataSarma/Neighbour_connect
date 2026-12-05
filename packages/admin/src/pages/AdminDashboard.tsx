@@ -1,5 +1,4 @@
 import React from 'react';
-import { Card } from '../../web/src/components/ui/Card'; // Reusing from web if possible, but better to define locally for admin
 import { Users, Activity, AlertCircle, CheckCircle } from 'lucide-react';
 
 // Local Card for Admin to avoid complex relative imports

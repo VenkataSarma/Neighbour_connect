@@ -7,6 +7,7 @@ export interface AuthRequest extends Request {
   user?: {
     userId: string;
     role: string;
+    email?: string;
   };
 }
 
@@ -56,6 +57,7 @@ export const protect = async (
     req.user = {
       userId: user._id.toString(),
       role: user.role,
+      email: user.email,
     };
 
     next();
@@ -84,6 +86,7 @@ export const optionalAuth = async (
         req.user = {
           userId: user._id.toString(),
           role: user.role,
+          email: user.email,
         };
       }
     }

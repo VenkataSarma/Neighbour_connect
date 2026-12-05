@@ -8,6 +8,7 @@ import {
   listActivities,
   moderateActivity,
   listAllCategories,
+  listAuditLogs,
 } from '../controllers/admin.controller';
 import { protect, restrictTo } from '../middleware/auth';
 import { validateRequest } from '../middleware/validate';
@@ -49,5 +50,7 @@ router.patch(
 );
 
 router.get('/categories', listAllCategories);
+
+router.get('/audit-logs', listAuditLogs);
 
 export default router;

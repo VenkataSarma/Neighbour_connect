@@ -7,9 +7,11 @@ import Report from '../models/Report';
 import Category from '../models/Category';
 import Session from '../models/Session';
 import Notification from '../models/Notification';
+import AuditLog from '../models/AuditLog';
 import { AuthRequest } from '../middleware/auth';
 import { sendSuccess, sendError } from '../utils/apiResponse';
 import { getPagination, getPaginationMeta } from '../utils/pagination';
+import { recordAudit } from '../utils/audit';
 
 /** Escape user input before using it inside a MongoDB $regex. */
 const escapeRegex = (value: string): string =>
@@ -181,6 +183,17 @@ export const updateUserStatus = async (
       await Session.deleteMany({ user: user._id });
     }
 
+    await recordAudit(req, {
+      action: isSuspended ? 'user.suspend' : 'user.reinstate',
+      targetType: 'user',
+      targetId: user._id.toString(),
+      targetLabel: user.email,
+      metadata: {
+        role: user.role,
+        reason: isSuspended ? user.suspendedReason : undefined,
+      },
+    });
+
     return sendSuccess(
       res,
       200,
@@ -233,11 +246,20 @@ export const updateUserRole = async (
       }
     }
 
+    const previousRole = user.role;
     user.role = role;
     await user.save();
 
     // Force a fresh login so the new role takes effect on every device.
     await Session.deleteMany({ user: user._id });
+
+    await recordAudit(req, {
+      action: 'user.role_change',
+      targetType: 'user',
+      targetId: user._id.toString(),
+      targetLabel: user.email,
+      metadata: { from: previousRole, to: role },
+    });
 
     return sendSuccess(res, 200, `User role changed to ${role}`, user);
   } catch (error) {
@@ -315,6 +337,7 @@ export const moderateActivity = async (
     }
 
     const organizerId = activity.organizer.toString();
+    const previousStatus = activity.status;
 
     activity.status = status;
     activity.cancelReason =
@@ -352,6 +375,23 @@ export const moderateActivity = async (
       .populate('organizer', 'fullName username email')
       .populate('category', 'name slug');
 
+    await recordAudit(req, {
+      action:
+        status === 'cancelled'
+          ? 'activity.cancel'
+          : status === 'completed'
+            ? 'activity.complete'
+            : 'activity.restore',
+      targetType: 'activity',
+      targetId: activity._id.toString(),
+      targetLabel: activity.title,
+      metadata: {
+        from: previousStatus,
+        to: status,
+        reason: status === 'cancelled' ? activity.cancelReason : undefined,
+      },
+    });
+
     return sendSuccess(res, 200, 'Activity updated successfully', populated);
   } catch (error) {
     next(error);
@@ -384,6 +424,47 @@ export const listAllCategories = async (
       'Categories retrieved successfully',
       categoriesWithCounts
     );
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listAuditLogs = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void | Response> => {
+  try {
+    const { page, limit, skip } = getPagination(req.query);
+    const action = typeof req.query.action === 'string' ? req.query.action : '';
+    const targetType =
+      typeof req.query.targetType === 'string' ? req.query.targetType : '';
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+
+    const filter: Record<string, unknown> = {};
+
+    if (action) filter.action = action;
+    if (targetType) filter.targetType = targetType;
+
+    if (search) {
+      const term = escapeRegex(search);
+      filter.$or = [
+        { actorEmail: { $regex: term, $options: 'i' } },
+        { targetLabel: { $regex: term, $options: 'i' } },
+      ];
+    }
+
+    const [logs, total] = await Promise.all([
+      AuditLog.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate('actor', 'fullName username email')
+        .lean(),
+      AuditLog.countDocuments(filter),
+    ]);
+
+    return paginated(res, 'Audit logs retrieved successfully', logs, total, page, limit);
   } catch (error) {
     next(error);
   }

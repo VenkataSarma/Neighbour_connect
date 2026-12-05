@@ -131,3 +131,26 @@ export interface Report {
   createdAt: string;
   updatedAt: string;
 }
+
+export type AuditTargetType = 'user' | 'activity' | 'category' | 'report' | 'system';
+
+export interface AuditLogActor {
+  _id: string;
+  fullName?: string;
+  username?: string;
+  email?: string;
+}
+
+export interface AuditLog {
+  _id: string;
+  actor: AuditLogActor | string;
+  actorEmail?: string;
+  action: string;
+  targetType: AuditTargetType;
+  targetId?: string;
+  targetLabel?: string;
+  metadata?: Record<string, unknown>;
+  ip?: string;
+  userAgent?: string;
+  createdAt: string;
+}

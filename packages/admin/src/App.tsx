@@ -7,6 +7,7 @@ import { CategoryManagementPage } from './pages/CategoryManagementPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { ActivityModerationPage } from './pages/ActivityModerationPage';
 import { SystemSettingsPage } from './pages/SystemSettingsPage';
+import { AuditLogPage } from './pages/AuditLogPage';
 import { LoginPage } from './pages/LoginPage';
 
 export const AdminApp = () => {
@@ -22,6 +23,7 @@ export const AdminApp = () => {
             <Route path="activities" element={<ActivityModerationPage />} />
             <Route path="categories" element={<CategoryManagementPage />} />
             <Route path="reports" element={<ReportsPage />} />
+            <Route path="audit-logs" element={<AuditLogPage />} />
             <Route path="settings" element={<SystemSettingsPage />} />
           </Route>
         </Route>

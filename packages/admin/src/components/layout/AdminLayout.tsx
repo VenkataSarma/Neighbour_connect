@@ -6,6 +6,7 @@ import {
   Tags,
   AlertCircle,
   Settings,
+  History,
   LogOut,
 } from 'lucide-react';
 import { Outlet, useNavigate, Link } from 'react-router-dom';
@@ -22,6 +23,7 @@ export const AdminLayout = () => {
     { icon: Activity, label: 'Activity Moderation', path: '/admin/activities' },
     { icon: Tags, label: 'Categories', path: '/admin/categories' },
     { icon: AlertCircle, label: 'Reports', path: '/admin/reports' },
+    { icon: History, label: 'Audit Log', path: '/admin/audit-logs' },
     { icon: Settings, label: 'System Settings', path: '/admin/settings' },
   ];
 

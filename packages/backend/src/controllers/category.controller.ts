@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import Category from '../models/Category';
 import Activity from '../models/Activity';
 import { sendSuccess, sendError } from '../utils/apiResponse';
+import { AuthRequest } from '../middleware/auth';
+import { recordAudit } from '../utils/audit';
 
 export const getAllCategories = async (
   req: Request,
@@ -33,13 +35,22 @@ export const getCategoryById = async (
 };
 
 export const createCategory = async (
-  req: Request,
+  req: AuthRequest,
   res: Response,
   next: NextFunction
 ): Promise<void | Response> => {
   try {
     const categoryData = req.body;
     const category = await Category.create(categoryData);
+
+    await recordAudit(req, {
+      action: 'category.create',
+      targetType: 'category',
+      targetId: category._id.toString(),
+      targetLabel: category.name,
+      metadata: { slug: category.slug },
+    });
+
     return sendSuccess(res, 201, 'Category created successfully', category);
   } catch (error) {
     next(error);
@@ -47,7 +58,7 @@ export const createCategory = async (
 };
 
 export const updateCategory = async (
-  req: Request,
+  req: AuthRequest,
   res: Response,
   next: NextFunction
 ): Promise<void | Response> => {
@@ -60,6 +71,15 @@ export const updateCategory = async (
     if (!category) {
       return sendError(res, 404, 'Category not found');
     }
+
+    await recordAudit(req, {
+      action: 'category.update',
+      targetType: 'category',
+      targetId: category._id.toString(),
+      targetLabel: category.name,
+      metadata: { fields: Object.keys(req.body || {}) },
+    });
+
     return sendSuccess(res, 200, 'Category updated successfully', category);
   } catch (error) {
     next(error);
@@ -67,7 +87,7 @@ export const updateCategory = async (
 };
 
 export const toggleCategory = async (
-  req: Request,
+  req: AuthRequest,
   res: Response,
   next: NextFunction
 ): Promise<void | Response> => {
@@ -78,6 +98,15 @@ export const toggleCategory = async (
     }
     category.isActive = !category.isActive;
     await category.save();
+
+    await recordAudit(req, {
+      action: 'category.toggle',
+      targetType: 'category',
+      targetId: category._id.toString(),
+      targetLabel: category.name,
+      metadata: { isActive: category.isActive },
+    });
+
     return sendSuccess(res, 200, 'Category status toggled successfully', category);
   } catch (error) {
     next(error);
@@ -85,7 +114,7 @@ export const toggleCategory = async (
 };
 
 export const deleteCategory = async (
-  req: Request,
+  req: AuthRequest,
   res: Response,
   next: NextFunction
 ): Promise<void | Response> => {
@@ -105,7 +134,18 @@ export const deleteCategory = async (
       );
     }
 
+    const label = category.name;
+    const slug = category.slug;
     await category.deleteOne();
+
+    await recordAudit(req, {
+      action: 'category.delete',
+      targetType: 'category',
+      targetId: req.params.id,
+      targetLabel: label,
+      metadata: { slug },
+    });
+
     return sendSuccess(res, 200, 'Category deleted successfully');
   } catch (error) {
     next(error);

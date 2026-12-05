@@ -2,6 +2,7 @@ import { Response, NextFunction } from 'express';
 import Report from '../models/Report';
 import { AuthRequest } from '../middleware/auth';
 import { sendSuccess, sendError } from '../utils/apiResponse';
+import { recordAudit } from '../utils/audit';
 
 export const reportUser = async (
   req: AuthRequest,
@@ -114,6 +115,19 @@ export const resolveReport = async (
     if (!report) {
       return sendError(res, 404, 'Report not found');
     }
+
+    await recordAudit(req, {
+      action:
+        status === 'resolved'
+          ? 'report.resolve'
+          : status === 'dismissed'
+            ? 'report.dismiss'
+            : 'report.review',
+      targetType: 'report',
+      targetId: reportId,
+      targetLabel: report.reason,
+      metadata: { status, resolution },
+    });
 
     return sendSuccess(res, 200, 'Report resolved successfully', report);
   } catch (error) {

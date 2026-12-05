@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import Category from '../models/Category';
+import Activity from '../models/Activity';
 import { sendSuccess, sendError } from '../utils/apiResponse';
 
 export const getAllCategories = async (
@@ -78,6 +79,34 @@ export const toggleCategory = async (
     category.isActive = !category.isActive;
     await category.save();
     return sendSuccess(res, 200, 'Category status toggled successfully', category);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteCategory = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void | Response> => {
+  try {
+    const category = await Category.findById(req.params.id);
+    if (!category) {
+      return sendError(res, 404, 'Category not found');
+    }
+
+    // Deleting a category would orphan its activities; deactivate it instead.
+    const activityCount = await Activity.countDocuments({ category: category._id });
+    if (activityCount > 0) {
+      return sendError(
+        res,
+        400,
+        `This category still has ${activityCount} activity(ies). Deactivate it instead of deleting.`
+      );
+    }
+
+    await category.deleteOne();
+    return sendSuccess(res, 200, 'Category deleted successfully');
   } catch (error) {
     next(error);
   }

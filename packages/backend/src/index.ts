@@ -23,6 +23,7 @@ import notificationRoutes from './routes/notification.routes';
 import peopleRoutes from './routes/people.routes';
 import reportRoutes from './routes/report.routes';
 import geoRoutes from './routes/geo.routes';
+import adminRoutes from './routes/admin.routes';
 
 const app = express();
 const server = http.createServer(app);
@@ -70,6 +71,7 @@ app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/people', peopleRoutes);
 app.use('/api/v1/reports', reportRoutes);
 app.use('/api/v1/geo', geoRoutes);
+app.use('/api/v1/admin', adminRoutes);
 
 app.use(errorHandler);
 

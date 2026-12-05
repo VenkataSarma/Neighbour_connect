@@ -20,7 +20,6 @@ export interface IUser extends Document {
   emailVerificationExpires?: Date;
   passwordResetToken?: string;
   passwordResetExpires?: Date;
-  refreshTokens: string[];
   role: 'user' | 'admin';
   isActive: boolean;
   isSuspended: boolean;
@@ -81,7 +80,6 @@ const userSchema = new Schema<IUser>(
     emailVerificationExpires: { type: Date, select: false },
     passwordResetToken: { type: String, select: false },
     passwordResetExpires: { type: Date, select: false },
-    refreshTokens: { type: [String], default: [] },
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
     isActive: { type: Boolean, default: true },
     isSuspended: { type: Boolean, default: false },
@@ -94,7 +92,6 @@ const userSchema = new Schema<IUser>(
     toJSON: {
       transform(_doc, ret: any) {
         delete ret.password;
-        delete ret.refreshTokens;
         delete ret.emailVerificationToken;
         delete ret.passwordResetToken;
         return ret;

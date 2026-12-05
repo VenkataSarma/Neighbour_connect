@@ -45,14 +45,17 @@ export const protect = async (
       return sendError(res, 403, `Your account has been suspended. Reason: ${user.suspendedReason || 'Policy violation'}`);
     }
 
-    // Update last seen
-    user.lastSeen = new Date();
-    await user.save();
+    // Throttle the lastSeen write: once per 5 minutes is plenty for a
+    // presence indicator and avoids a DB write on every API request.
+    if (!user.lastSeen || Date.now() - user.lastSeen.getTime() > 5 * 60 * 1000) {
+      await User.updateOne({ _id: user._id }, { $set: { lastSeen: new Date() } });
+    }
 
-    // Attach user info to request
+    // Attach user info to request. Always trust the database role, not the role
+    // embedded in an access token that may have been issued before a role change.
     req.user = {
-      userId: decoded.userId,
-      role: decoded.role,
+      userId: user._id.toString(),
+      role: user.role,
     };
 
     next();
@@ -79,8 +82,8 @@ export const optionalAuth = async (
       const user = await User.findById(decoded.userId);
       if (user && user.isActive && !user.isSuspended) {
         req.user = {
-          userId: decoded.userId,
-          role: decoded.role,
+          userId: user._id.toString(),
+          role: user.role,
         };
       }
     }

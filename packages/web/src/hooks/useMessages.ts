@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { io, type Socket } from 'socket.io-client';
-import api, { getSocketUrl } from '../lib/api';
+import api, { getSocketUrl, refreshAccessToken } from '../lib/api';
 import { useAuth } from '../store/authStore';
 import type { ApiResponse } from '../types';
 
@@ -197,6 +197,22 @@ export const useChatSocket = (activeConversationId?: string | null): Socket | nu
     });
     socketRef.current = socket;
 
+    let refreshedForAuthError = false;
+
+    // Access tokens are short-lived. If the socket reconnects after one expired,
+    // refresh it once and let the accessToken state change recreate the socket.
+    socket.on('connect_error', async (error) => {
+      const message = error?.message || '';
+      if (refreshedForAuthError || !/invalid token|no token/i.test(message)) return;
+
+      refreshedForAuthError = true;
+      try {
+        await refreshAccessToken();
+      } catch {
+        // A rejected refresh token is handled by the API layer (logout + redirect).
+      }
+    });
+
     socket.on('new_message', (message: ChatMessage) => {
       const conversationId =
         typeof message.conversation === 'string'
@@ -250,7 +266,9 @@ export const useChatSocket = (activeConversationId?: string | null): Socket | nu
     return () => {
       socket.emit('leave_conversation', activeConversationId);
     };
-  }, [activeConversationId]);
+    // `accessToken` is included so the conversation is re-joined whenever a
+    // token refresh recreates the socket.
+  }, [activeConversationId, accessToken]);
 
   return socketRef.current;
 };

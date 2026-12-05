@@ -36,8 +36,7 @@ export const LoginPage = () => {
       const response = await api.post('/auth/login', data);
       const { user, accessToken, refreshToken } = response.data.data;
 
-      localStorage.setItem('refreshToken', refreshToken);
-      login(user, accessToken);
+      login(user, accessToken, refreshToken);
       navigate('/dashboard');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Login failed. Please try again.');

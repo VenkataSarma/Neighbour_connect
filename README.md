@@ -88,7 +88,7 @@ MONGODB_URI=mongodb+srv://YOUR_USERNAME:YOUR_PASSWORD@YOUR_CLUSTER.mongodb.net/n
 # JWT Secrets - CHANGE THESE IN PRODUCTION
 JWT_SECRET=your_super_secret_jwt_key_change_this_in_production
 JWT_REFRESH_SECRET=your_super_secret_refresh_token_key_change_this
-JWT_EXPIRES_IN=7d
+JWT_EXPIRES_IN=15m
 JWT_REFRESH_EXPIRES_IN=30d
 
 # Cloudinary (Optional - for image uploads) - YOU NEED TO PROVIDE THIS

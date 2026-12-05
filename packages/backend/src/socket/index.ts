@@ -1,8 +1,27 @@
 import { Server as HTTPServer } from 'http';
 import { Server as SocketIOServer, Socket } from 'socket.io';
+import mongoose from 'mongoose';
 import { verifyAccessToken } from '../utils/jwt';
+import Conversation from '../models/Conversation';
+import User from '../models/User';
 
 let io: SocketIOServer;
+
+/** A socket may only join conversations the user actually participates in. */
+const isConversationParticipant = async (
+  conversationId: string,
+  userId: string
+): Promise<boolean> => {
+  if (!mongoose.isValidObjectId(conversationId)) return false;
+
+  return Boolean(
+    await Conversation.exists({
+      _id: conversationId,
+      participants: userId,
+      isActive: true,
+    })
+  );
+};
 
 export const initializeSocket = (server: HTTPServer): SocketIOServer => {
   io = new SocketIOServer(server, {
@@ -16,7 +35,7 @@ export const initializeSocket = (server: HTTPServer): SocketIOServer => {
   });
 
   // Authentication middleware
-  io.use((socket: Socket, next) => {
+  io.use(async (socket: Socket, next) => {
     try {
       const token = socket.handshake.auth.token || socket.handshake.headers.authorization?.split(' ')[1];
 
@@ -25,8 +44,17 @@ export const initializeSocket = (server: HTTPServer): SocketIOServer => {
       }
 
       const decoded = verifyAccessToken(token);
-      (socket as any).userId = decoded.userId;
-      (socket as any).role = decoded.role;
+
+      // Match the REST `protect` middleware: suspended/deactivated accounts
+      // cannot keep a live socket, and the role always comes from the database.
+      const user = await User.findById(decoded.userId).select('role isActive isSuspended');
+
+      if (!user || !user.isActive || user.isSuspended) {
+        return next(new Error('Authentication error: Account is not active'));
+      }
+
+      (socket as any).userId = user._id.toString();
+      (socket as any).role = user.role;
 
       next();
     } catch (error) {
@@ -41,8 +69,12 @@ export const initializeSocket = (server: HTTPServer): SocketIOServer => {
     // Join user's personal room
     socket.join(userId);
 
-    // Join conversation
-    socket.on('join_conversation', (conversationId: string) => {
+    // Join conversation (membership is verified before joining the room)
+    socket.on('join_conversation', async (conversationId: string) => {
+      if (!(await isConversationParticipant(conversationId, userId))) {
+        return;
+      }
+
       socket.join(`conversation:${conversationId}`);
       console.log(`User ${userId} joined conversation ${conversationId}`);
     });
@@ -53,24 +85,28 @@ export const initializeSocket = (server: HTTPServer): SocketIOServer => {
       console.log(`User ${userId} left conversation ${conversationId}`);
     });
 
-    // Send message
-    socket.on('send_message', (data: { conversationId: string; message: any }) => {
-      io.to(`conversation:${data.conversationId}`).emit('new_message', data.message);
-    });
+    // Messages are persisted through the REST API, which enforces membership.
+    // Events below are only relayed for rooms this socket was allowed to join.
 
     // Typing indicator
     socket.on('typing', (data: { conversationId: string }) => {
-      socket.to(`conversation:${data.conversationId}`).emit('user_typing', { userId });
+      const room = `conversation:${data.conversationId}`;
+      if (!socket.rooms.has(room)) return;
+      socket.to(room).emit('user_typing', { userId });
     });
 
     // Stop typing indicator
     socket.on('stop_typing', (data: { conversationId: string }) => {
-      socket.to(`conversation:${data.conversationId}`).emit('user_stopped_typing', { userId });
+      const room = `conversation:${data.conversationId}`;
+      if (!socket.rooms.has(room)) return;
+      socket.to(room).emit('user_stopped_typing', { userId });
     });
 
     // Mark messages as read
     socket.on('mark_read', (data: { conversationId: string }) => {
-      socket.to(`conversation:${data.conversationId}`).emit('messages_read', { userId });
+      const room = `conversation:${data.conversationId}`;
+      if (!socket.rooms.has(room)) return;
+      socket.to(room).emit('messages_read', { userId });
     });
 
     // Disconnect

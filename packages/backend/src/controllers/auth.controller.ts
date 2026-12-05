@@ -6,6 +6,8 @@ import UserProfile from '../models/UserProfile';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt';
 import { sendSuccess, sendError, AppError } from '../utils/apiResponse';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../utils/email';
+import Session from '../models/Session';
+import { createSession, hashToken } from '../utils/session';
 
 export const register = async (
   req: AuthRequest,
@@ -54,13 +56,17 @@ export const register = async (
       },
     });
 
-    // Generate tokens
+    // Generate tokens and register a server-side session. Only a hash of the
+    // refresh token is stored, so a database leak cannot be replayed.
     const accessToken = generateAccessToken(user._id.toString(), user.role);
     const refreshToken = generateRefreshToken(user._id.toString());
 
-    // Store refresh token
-    user.refreshTokens.push(refreshToken);
-    await user.save();
+    await createSession({
+      userId: user._id,
+      refreshToken,
+      userAgent: req.headers['user-agent'],
+      ip: req.ip,
+    });
 
     // Send verification email
     await sendVerificationEmail(user.email, user.fullName, emailVerificationToken);
@@ -116,14 +122,18 @@ export const login = async (
       return sendError(res, 403, `Your account has been suspended. Reason: ${user.suspendedReason || 'Policy violation'}`);
     }
 
-    // Generate tokens
+    // Generate tokens and register a server-side session.
     const accessToken = generateAccessToken(user._id.toString(), user.role);
     const refreshToken = generateRefreshToken(user._id.toString());
 
-    // Store refresh token
-    user.refreshTokens.push(refreshToken);
-    user.lastSeen = new Date();
-    await user.save();
+    await createSession({
+      userId: user._id,
+      refreshToken,
+      userAgent: req.headers['user-agent'],
+      ip: req.ip,
+    });
+
+    await User.updateOne({ _id: user._id }, { $set: { lastSeen: new Date() } });
 
     // Get user profile
     const profile = await UserProfile.findOne({ user: user._id });
@@ -153,16 +163,21 @@ export const logout = async (
   next: NextFunction
 ): Promise<void | Response> => {
   try {
-    const { refreshToken } = req.body;
+    const { refreshToken: token } = req.body;
 
-    if (!refreshToken) {
+    if (!token) {
       return sendError(res, 400, 'Refresh token is required');
     }
 
-    // Remove refresh token from user
-    await User.findByIdAndUpdate(req.user?.userId, {
-      $pull: { refreshTokens: refreshToken },
-    });
+    // Identify the session from the refresh token itself. Logout must work even
+    // when the access token has already expired.
+    try {
+      const decoded = verifyRefreshToken(token);
+      await Session.deleteOne({ user: decoded.userId, tokenHash: hashToken(token) });
+    } catch {
+      // Already logged out / invalid token: treat as a successful no-op so we
+      // never leak whether a token was valid.
+    }
 
     return sendSuccess(res, 200, 'Logout successful');
   } catch (error) {
@@ -182,20 +197,54 @@ export const refreshToken = async (
       return sendError(res, 400, 'Refresh token is required');
     }
 
-    // Verify refresh token
-    const decoded = verifyRefreshToken(token);
-
-    // Find user and check if refresh token exists
-    const user = await User.findById(decoded.userId);
-
-    if (!user || !user.refreshTokens.includes(token)) {
-      return sendError(res, 401, 'Invalid refresh token');
+    // Signature/expiry check. A failure here is a normal expired session.
+    let decoded: { userId: string };
+    try {
+      decoded = verifyRefreshToken(token);
+    } catch {
+      return sendError(res, 401, 'Invalid or expired refresh token');
     }
 
-    // Generate new access token
+    const session = await Session.findOne({
+      user: decoded.userId,
+      tokenHash: hashToken(token),
+    });
+
+    if (!session) {
+      // The signature is valid but the token is not an active session. This is
+      // what a replayed (already rotated) token looks like, so revoke every
+      // session for the account defensively.
+      await Session.deleteMany({ user: decoded.userId });
+      return sendError(res, 401, 'Session expired. Please login again.');
+    }
+
+    if (session.expiresAt.getTime() <= Date.now()) {
+      await Session.deleteOne({ _id: session._id });
+      return sendError(res, 401, 'Session expired. Please login again.');
+    }
+
+    const user = await User.findById(decoded.userId);
+
+    // A suspended or deactivated account must not be able to mint new tokens.
+    if (!user || !user.isActive || user.isSuspended) {
+      await Session.deleteMany({ user: decoded.userId });
+      return sendError(res, 401, 'Account is not active. Please login again.');
+    }
+
+    // Rotate: the old refresh token stops working immediately and the client
+    // receives a brand new one.
+    const newRefreshToken = generateRefreshToken(user._id.toString());
+    session.tokenHash = hashToken(newRefreshToken);
+    session.lastUsedAt = new Date();
+    session.expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    await session.save();
+
     const accessToken = generateAccessToken(user._id.toString(), user.role);
 
-    return sendSuccess(res, 200, 'Token refreshed successfully', { accessToken });
+    return sendSuccess(res, 200, 'Token refreshed successfully', {
+      accessToken,
+      refreshToken: newRefreshToken,
+    });
   } catch (error) {
     next(error);
   }
@@ -259,8 +308,10 @@ export const resetPassword = async (
     user.password = password;
     user.passwordResetToken = undefined;
     user.passwordResetExpires = undefined;
-    user.refreshTokens = []; // Invalidate all sessions
     await user.save();
+
+    // Force every device to log in again with the new password.
+    await Session.deleteMany({ user: user._id });
 
     return sendSuccess(res, 200, 'Password reset successful');
   } catch (error) {
@@ -354,8 +405,10 @@ export const changePassword = async (
 
     // Update password
     user.password = newPassword;
-    user.refreshTokens = []; // Invalidate all sessions
     await user.save();
+
+    // Force every device to log in again with the new password.
+    await Session.deleteMany({ user: user._id });
 
     return sendSuccess(res, 200, 'Password changed successfully');
   } catch (error) {
@@ -411,8 +464,9 @@ export const deleteAccount = async (
 
     // Soft delete
     user.isActive = false;
-    user.refreshTokens = [];
     await user.save();
+
+    await Session.deleteMany({ user: user._id });
 
     return sendSuccess(res, 200, 'Account deleted successfully');
   } catch (error) {

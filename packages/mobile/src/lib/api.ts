@@ -27,8 +27,14 @@ api.interceptors.response.use(
         const response = await axios.post(`${api.defaults.baseURL}/auth/refresh-token`, {
           refreshToken,
         });
-        const { accessToken } = response.data;
+        // The API wraps payloads as { success, data } and rotates the refresh token.
+        const { accessToken, refreshToken: rotatedRefreshToken } = response.data?.data ?? {};
+        if (!accessToken) throw new Error('Invalid refresh token response');
+
         await SecureStore.setItemAsync('accessToken', accessToken);
+        if (rotatedRefreshToken) {
+          await SecureStore.setItemAsync('refreshToken', rotatedRefreshToken);
+        }
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         return api(originalRequest);
       } catch (refreshError) {

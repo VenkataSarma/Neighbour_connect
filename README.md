@@ -338,3 +338,100 @@ If you encounter any issues:
 **Built with:** Node.js, Express, TypeScript, MongoDB, Socket.IO
 **Status:** Backend Production Ready ✅
 **Next:** Building Frontend Applications 🚧
+
+---
+
+## Contributing
+
+Contributions are welcome — whether it's a bug fix, a new feature, better docs, or a UI improvement. Here's how to get involved.
+
+### Ways to Contribute
+
+- 🐛 **Report a bug** — open an issue with steps to reproduce, expected vs actual behaviour, and screenshots if possible.
+- 💡 **Suggest a feature** — open an issue describing the problem it solves and how you imagine it working.
+- 📝 **Improve docs** — fix typos, clarify setup steps, or add examples.
+- 🔧 **Submit code** — fix an issue or build a feature and open a pull request.
+
+### Getting Started
+
+1. **Fork the repository** on GitHub.
+2. **Clone your fork** locally:
+
+   ```bash
+   git clone https://github.com/<your-username>/Neighbour_connect.git
+   cd Neighbour_connect
+   ```
+
+3. **Install dependencies** for the package you're working on:
+
+   ```bash
+   cd packages/backend
+   npm install
+
+   cd ../web
+   npm install
+   ```
+
+4. **Create a branch** with a descriptive name:
+
+   ```bash
+   git checkout -b feat/activity-filters
+   # or
+   git checkout -b fix/message-request-badge
+   ```
+
+5. **Make your changes** and verify the build passes:
+
+   ```bash
+   npm run build:backend
+   npm run build:web
+   ```
+
+6. **Commit** using a clear message (see conventions below).
+7. **Push** to your fork and **open a pull request** against `main`.
+
+### Branch Naming
+
+| Type | Example |
+| --- | --- |
+| Feature | `feat/activity-filters` |
+| Bug fix | `fix/login-redirect` |
+| Documentation | `docs/contributing-guide` |
+| Refactor | `refactor/message-controller` |
+| Chore | `chore/update-deps` |
+
+### Commit Message Convention
+
+Use short, imperative messages prefixed with a type:
+
+```text
+feat: add category filter to activity search
+fix: prevent duplicate message request notifications
+docs: document connection-aware messaging
+refactor: extract direct chat access rules
+chore: bump mongoose to 8.x
+```
+
+### Pull Request Guidelines
+
+- Keep PRs focused — one feature or fix per pull request.
+- Describe **what** changed and **why**, and link any related issue (e.g. `Closes #12`).
+- Include screenshots or a short screen recording for UI changes.
+- Make sure `npm run build:backend` and `npm run build:web` pass before requesting review.
+- Don't commit `.env` files, secrets, or `node_modules`.
+
+### Code Style
+
+- **TypeScript** everywhere — avoid `any` where a proper type is possible.
+- Follow the existing folder structure (`controllers`, `models`, `routes`, `middleware`, `utils`).
+- Keep backend responses consistent with the existing API response helpers.
+- Reuse existing UI components and Tailwind conventions in `packages/web`.
+- Validate and sanitize all user input on the backend.
+
+### Reporting Security Issues
+
+Please **do not** open a public issue for security vulnerabilities. Contact the maintainer directly so it can be handled responsibly.
+
+### Need Help?
+
+If you're unsure where to start, look for issues tagged `good first issue` or open a discussion. Happy building! 🏘️

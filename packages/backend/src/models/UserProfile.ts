@@ -109,7 +109,7 @@ const userProfileSchema = new Schema<IUserProfile>(
 );
 
 userProfileSchema.index({ location: '2dsphere' });
-userProfileSchema.index({ user: 1 });
+// `user` already has a unique index from its field definition.
 userProfileSchema.index({ city: 1, isDiscoverable: 1 });
 userProfileSchema.index({ interests: 1 });
 

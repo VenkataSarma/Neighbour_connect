@@ -6,13 +6,13 @@ const EMAIL_USER = process.env.SMTP_USER || process.env.EMAIL_USER;
 const EMAIL_PASS = process.env.SMTP_PASS || process.env.EMAIL_PASS;
 const EMAIL_FROM = process.env.EMAIL_FROM || 'Neighbourhood Connect <noreply@neighbourhoodconnect.app>';
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 
 let transporter: nodemailer.Transporter | null = null;
 
-const createTransporter = (): nodemailer.Transporter => {
+const createTransporter = (): nodemailer.Transporter | null => {
   if (!EMAIL_USER || !EMAIL_PASS) {
-    console.warn('⚠️  Email credentials not configured. Email functionality will be disabled.');
-    return null as any;
+    return null;
   }
 
   if (!transporter) {
@@ -30,17 +30,51 @@ const createTransporter = (): nodemailer.Transporter => {
   return transporter;
 };
 
+/**
+ * In development, surface the action link in the server logs so the auth flow
+ * can be exercised without a working SMTP account. Never log links (which
+ * contain one-time tokens) in production.
+ */
+const logDevLink = (label: string, to: string, url: string): void => {
+  if (IS_PRODUCTION) return;
+  console.log(`\n📧 [dev-email] ${label} for ${to}\n   ${url}\n`);
+};
+
+const deliver = async (
+  label: string,
+  to: string,
+  mailOptions: nodemailer.SendMailOptions,
+  devUrl: string
+): Promise<void> => {
+  const transport = createTransporter();
+
+  if (!transport) {
+    if (IS_PRODUCTION) {
+      console.warn(`⚠️  Email is not configured; skipped "${label}" to ${to}.`);
+    }
+    logDevLink(label, to, devUrl);
+    return;
+  }
+
+  try {
+    await transport.sendMail(mailOptions);
+    console.log(`✅ ${label} sent to ${to}`);
+  } catch (error) {
+    // A bad SMTP password should not break registration/reset requests. Log the
+    // failure, and in development still provide the link so the flow is usable.
+    console.error(`❌ Error sending ${label}:`, error);
+    logDevLink(label, to, devUrl);
+  }
+};
+
 export const sendVerificationEmail = async (
   to: string,
   name: string,
   token: string
 ): Promise<void> => {
-  const transport = createTransporter();
-  if (!transport) return;
-
   const verificationUrl = `${CLIENT_URL}/verify-email?token=${token}`;
 
-  const mailOptions = {
+  const mailOptions: nodemailer.SendMailOptions = {
     from: EMAIL_FROM,
     to,
     subject: 'Verify Your Email - Neighbourhood Connect',
@@ -63,12 +97,7 @@ export const sendVerificationEmail = async (
     `,
   };
 
-  try {
-    await transport.sendMail(mailOptions);
-    console.log(`✅ Verification email sent to ${to}`);
-  } catch (error) {
-    console.error('❌ Error sending verification email:', error);
-  }
+  await deliver('Verification email', to, mailOptions, verificationUrl);
 };
 
 export const sendPasswordResetEmail = async (
@@ -76,12 +105,9 @@ export const sendPasswordResetEmail = async (
   name: string,
   token: string
 ): Promise<void> => {
-  const transport = createTransporter();
-  if (!transport) return;
-
   const resetUrl = `${CLIENT_URL}/reset-password?token=${token}`;
 
-  const mailOptions = {
+  const mailOptions: nodemailer.SendMailOptions = {
     from: EMAIL_FROM,
     to,
     subject: 'Password Reset Request - Neighbourhood Connect',
@@ -104,12 +130,7 @@ export const sendPasswordResetEmail = async (
     `,
   };
 
-  try {
-    await transport.sendMail(mailOptions);
-    console.log(`✅ Password reset email sent to ${to}`);
-  } catch (error) {
-    console.error('❌ Error sending password reset email:', error);
-  }
+  await deliver('Password reset email', to, mailOptions, resetUrl);
 };
 
 export const sendActivityNotificationEmail = async (
@@ -118,10 +139,9 @@ export const sendActivityNotificationEmail = async (
   activityTitle: string,
   message: string
 ): Promise<void> => {
-  const transport = createTransporter();
-  if (!transport) return;
+  const activityUrl = `${CLIENT_URL}/activities`;
 
-  const mailOptions = {
+  const mailOptions: nodemailer.SendMailOptions = {
     from: EMAIL_FROM,
     to,
     subject: `Activity Update: ${activityTitle}`,
@@ -132,7 +152,7 @@ export const sendActivityNotificationEmail = async (
         <p>${message}</p>
         <p><strong>Activity:</strong> ${activityTitle}</p>
         <div style="margin: 30px 0;">
-          <a href="${CLIENT_URL}/activities" style="background-color: #167D5A; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
+          <a href="${activityUrl}" style="background-color: #167D5A; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
             View Activities
           </a>
         </div>
@@ -140,9 +160,5 @@ export const sendActivityNotificationEmail = async (
     `,
   };
 
-  try {
-    await transport.sendMail(mailOptions);
-  } catch (error) {
-    console.error('❌ Error sending activity notification email:', error);
-  }
+  await deliver('Activity notification email', to, mailOptions, activityUrl);
 };

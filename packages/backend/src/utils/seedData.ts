@@ -125,12 +125,21 @@ export const seedCategories = async (): Promise<void> => {
       console.log('✅ Categories already seeded');
     }
 
-    // Seed sample users and activities
-    await seedSampleUsers();
-    await seedSampleActivities();
   } catch (error) {
     console.error('❌ Error seeding data:', error);
   }
+};
+
+/**
+ * Demo/sample data is opt-in only.
+ *
+ * Categories are required reference data and are seeded automatically on boot,
+ * but injecting fake users or activities there would present placeholder
+ * traction as real. Run this explicitly with `npm run seed:demo` instead.
+ */
+export const seedDemoData = async (): Promise<void> => {
+  await seedSampleUsers();
+  await seedSampleActivities();
 };
 
 const seedSampleUsers = async (): Promise<void> => {

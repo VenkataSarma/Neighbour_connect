@@ -100,8 +100,8 @@ const userSchema = new Schema<IUser>(
   }
 );
 
-userSchema.index({ email: 1 });
-userSchema.index({ username: 1 });
+// `email` and `username` already create unique indexes via their field options;
+// adding schema.index() for them again would build duplicate indexes.
 userSchema.index({ role: 1, isActive: 1 });
 
 userSchema.pre('save', async function (next) {

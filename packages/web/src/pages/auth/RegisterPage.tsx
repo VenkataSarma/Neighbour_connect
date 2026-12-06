@@ -44,7 +44,12 @@ export const RegisterPage = () => {
       setError('');
 
       await api.post('/auth/register', data);
-      navigate('/login', { state: { message: 'Registration successful! Please login.' } });
+      navigate('/login', {
+        state: {
+          message:
+            'Account created. Check your email to verify your address, then sign in.',
+        },
+      });
     } catch (err: any) {
       setError(err.response?.data?.message || 'Registration failed. Please try again.');
     } finally {

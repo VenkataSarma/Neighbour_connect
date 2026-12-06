@@ -3,6 +3,7 @@ import Report from '../models/Report';
 import { AuthRequest } from '../middleware/auth';
 import { sendSuccess, sendError } from '../utils/apiResponse';
 import { recordAudit } from '../utils/audit';
+import { getPagination, getPaginationMeta } from '../utils/pagination';
 
 export const reportUser = async (
   req: AuthRequest,
@@ -61,6 +62,7 @@ export const getReports = async (
 ): Promise<void | Response> => {
   try {
     const { status, type } = req.query;
+    const { page, limit, skip } = getPagination(req.query);
 
     const filter: any = {};
     if (status) filter.status = status;
@@ -71,14 +73,25 @@ export const getReports = async (
       filter.reportedActivity = { $exists: true };
     }
 
-    const reports = await Report.find(filter)
-      .populate('reporter', 'fullName username')
-      .populate('reportedUser', 'fullName username')
-      .populate('reportedActivity', 'title')
-      .populate('resolvedBy', 'fullName username')
-      .sort({ createdAt: -1 });
+    const [reports, total] = await Promise.all([
+      Report.find(filter)
+        .populate('reporter', 'fullName username')
+        .populate('reportedUser', 'fullName username')
+        .populate('reportedActivity', 'title')
+        .populate('resolvedBy', 'fullName username')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      Report.countDocuments(filter),
+    ]);
 
-    return sendSuccess(res, 200, 'Reports retrieved successfully', reports);
+    return sendSuccess(
+      res,
+      200,
+      'Reports retrieved successfully',
+      reports,
+      getPaginationMeta(total, page, limit)
+    );
   } catch (error) {
     next(error);
   }

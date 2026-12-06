@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../lib/api';
 import { AdminCard } from '../components/ui/AdminCard';
 import { StatusBadge, statusTone } from '../components/ui/StatusBadge';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
+import { Pagination } from '../components/ui/Pagination';
 import { displayUser, formatDateTime, getErrorMessage } from '../lib/format';
-import type { ApiResponse, Report, ReportStatus } from '../types';
+import type { ApiResponse, PaginationMeta, Report, ReportStatus } from '../types';
 
 type ResolutionAction = {
   report: Report;
@@ -23,16 +24,25 @@ const statusFilters: Array<{ value: 'all' | ReportStatus; label: string }> = [
 export const ReportsPage = () => {
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<'all' | ReportStatus>('pending');
+  const [page, setPage] = useState(1);
   const [action, setAction] = useState<ResolutionAction>(null);
   const [actionError, setActionError] = useState('');
 
+  useEffect(() => {
+    setPage(1);
+  }, [filter]);
+
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['admin-reports', filter],
+    queryKey: ['admin-reports', filter, page],
     queryFn: async () => {
       const { data } = await api.get<ApiResponse<Report[]>>('/reports', {
-        params: filter === 'all' ? undefined : { status: filter },
+        params: {
+          page,
+          limit: 10,
+          ...(filter === 'all' ? {} : { status: filter }),
+        },
       });
-      return data.data;
+      return { reports: data.data, meta: data.meta as PaginationMeta | undefined };
     },
   });
 
@@ -123,7 +133,7 @@ export const ReportsPage = () => {
           </AdminCard>
         )}
 
-        {!isLoading && !isError && data?.length === 0 && (
+        {!isLoading && !isError && data?.reports.length === 0 && (
           <AdminCard>
             <p className="text-sm text-slate-500 dark:text-slate-400">
               No reports in this view.
@@ -131,7 +141,7 @@ export const ReportsPage = () => {
           </AdminCard>
         )}
 
-        {data?.map((report) => (
+        {data?.reports.map((report) => (
           <AdminCard key={report._id}>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
@@ -188,6 +198,14 @@ export const ReportsPage = () => {
           </AdminCard>
         ))}
       </div>
+
+      <AdminCard className="py-3">
+        <Pagination
+          meta={data?.meta}
+          isLoading={isLoading}
+          onPageChange={(next) => setPage(next)}
+        />
+      </AdminCard>
 
       {action && (
         <ConfirmModal

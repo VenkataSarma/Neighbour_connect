@@ -219,8 +219,13 @@ export const CategoryManagementPage = () => {
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(category)}
-                  className="rounded-lg border border-slate-300 p-1.5 text-red-500 hover:bg-red-50 dark:border-slate-700 dark:hover:bg-red-900/20"
-                  title="Delete"
+                  disabled={category.activityCount > 0}
+                  className="rounded-lg border border-slate-300 p-1.5 text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-red-900/20"
+                  title={
+                    category.activityCount > 0
+                      ? 'Cannot delete a category that has activities — deactivate it instead'
+                      : 'Delete'
+                  }
                 >
                   <Trash2 size={14} />
                 </button>

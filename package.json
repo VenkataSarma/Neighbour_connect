@@ -20,6 +20,7 @@
     "build:admin": "cd packages/admin && npm run build",
     "admin:promote": "node packages/backend/scripts/makeAdmin.js",
     "seed:demo": "cd packages/backend && npm run seed:demo",
+    "test": "npm run test:backend && npm run test:web",
     "test:backend": "cd packages/backend && npm test",
     "test:web": "cd packages/web && npm test"
   },

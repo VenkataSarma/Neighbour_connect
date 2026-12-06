@@ -1,8 +1,23 @@
 # Neighbourhood Connect - Development Guide
 
+[![CI](https://github.com/VenkataSarma/Neighbour_connect/actions/workflows/ci.yml/badge.svg)](https://github.com/VenkataSarma/Neighbour_connect/actions/workflows/ci.yml)
+
 ## Project Status: Backend Complete ✅
 
 The complete backend for Neighbourhood Connect has been implemented with all features working.
+
+## Testing and CI
+
+```bash
+npm test              # backend + web unit tests
+npm run test:backend  # Jest / ts-jest (no database required)
+npm run test:web      # Vitest (pure client helpers)
+```
+
+Tests run without external services: backend tests mock Mongoose models, and web
+tests exercise pure helpers in a Node environment. GitHub Actions runs the full
+suite plus all three production builds on every push and pull request
+(`.github/workflows/ci.yml`).
 
 ---
 

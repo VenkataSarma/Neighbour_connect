@@ -2,9 +2,12 @@
 
 [![CI](https://github.com/VenkataSarma/Neighbour_connect/actions/workflows/ci.yml/badge.svg)](https://github.com/VenkataSarma/Neighbour_connect/actions/workflows/ci.yml)
 
-## Project Status: Backend Complete ✅
+## Project Status: Backend + Web + Mobile ✅
 
-The complete backend for Neighbourhood Connect has been implemented with all features working.
+The backend, web app, admin dashboard and Expo mobile app are implemented against the
+same REST/Socket.IO API. The mobile app is a full client (auth, dashboard, activities,
+people, connections, history, messaging with requests, notifications, profile and
+settings) and talks to the real backend — it contains no mocked data.
 
 ## Testing and CI
 
@@ -237,6 +240,31 @@ npm run admin:promote -- you@example.com
 
 Then sign in at http://localhost:5174/login. Every admin endpoint is also guarded
 server-side with `restrictTo('admin')`, so the UI guard is not the only protection.
+
+### Mobile App Setup (Expo)
+
+```bash
+cd packages/mobile
+cp .env.example .env    # set EXPO_PUBLIC_API_URL
+npm install
+npm start               # Expo dev server (scan the QR code with Expo Go)
+npm run web             # optional: run the same app in a browser
+npm run typecheck       # TypeScript check
+```
+
+Set `EXPO_PUBLIC_API_URL` to the backend's REST base:
+
+| Target | Value |
+| --- | --- |
+| Web / iOS simulator | `http://localhost:5000/api/v1` |
+| Android emulator | `http://10.0.2.2:5000/api/v1` |
+| Physical device | `http://<your-computer-LAN-IP>:5000/api/v1` |
+
+Start the backend first (`packages/backend`, port 5000). The app derives the Socket.IO
+URL from `EXPO_PUBLIC_API_URL` by stripping `/api/v1`, so real-time messaging and
+notifications work without extra configuration. Uploaded profile and activity images
+are served by the backend from MongoDB storage — no Cloudinary or other media host is
+required.
 
 ### Test Backend
 

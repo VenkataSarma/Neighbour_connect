@@ -1,29 +1,58 @@
 import React from 'react';
-import { View, Text } from 'react-native';
-import { styled } from 'nativewind';
+import { Image, Text, View } from 'react-native';
+import { resolveAssetUrl } from '../../lib/api';
+import { initials } from '../../lib/format';
 
-const StyledView = styled(View);
-const StyledText = styled(Text);
+type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
 
 interface AvatarProps {
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  fallback?: string;
+  src?: string | null;
+  name?: string;
+  size?: AvatarSize;
+  className?: string;
 }
 
-const SIZE_MAP = {
-  xs: 'w-6 h-6 text-[10px]',
-  sm: 'w-8 h-8 text-xs',
-  md: 'w-10 h-10 text-sm',
-  lg: 'w-16 h-16 text-base',
-  xl: 'w-20 h-20 text-lg',
+const PIXELS: Record<AvatarSize, number> = {
+  xs: 24,
+  sm: 32,
+  md: 40,
+  lg: 64,
+  xl: 80,
+  xxl: 112,
 };
 
-export const Avatar = ({ size = 'md', fallback = 'U' }: AvatarProps) => {
+const TEXT_SIZE: Record<AvatarSize, number> = {
+  xs: 10,
+  sm: 12,
+  md: 15,
+  lg: 22,
+  xl: 28,
+  xxl: 38,
+};
+
+export const Avatar = ({ src, name, size = 'md', className = '' }: AvatarProps) => {
+  const dimension = PIXELS[size];
+  const uri = resolveAssetUrl(src);
+
+  if (uri) {
+    return (
+      <Image
+        source={{ uri }}
+        style={{ width: dimension, height: dimension, borderRadius: dimension / 2 }}
+        className={className}
+        resizeMode="cover"
+      />
+    );
+  }
+
   return (
-    <StyledView className={`${SIZE_MAP[size]} rounded-full bg-sky-500 items-center justify-center`}>
-      <StyledText className="text-white font-medium">
-        {fallback.charAt(0).toUpperCase()}
-      </StyledText>
-    </StyledView>
+    <View
+      style={{ width: dimension, height: dimension, borderRadius: dimension / 2 }}
+      className={`bg-sky-500 items-center justify-center ${className}`}
+    >
+      <Text style={{ fontSize: TEXT_SIZE[size] }} className="text-white font-bold">
+        {initials(name)}
+      </Text>
+    </View>
   );
 };

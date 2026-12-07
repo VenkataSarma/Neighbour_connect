@@ -1,19 +1,17 @@
 import React from 'react';
-import { View, Text } from 'react-native';
-import { styled } from 'nativewind';
+import { View, type ViewProps } from 'react-native';
 
-const StyledView = styled(View);
-const StyledText = styled(Text);
-
-interface CardProps {
+interface CardProps extends ViewProps {
   children: React.ReactNode;
   className?: string;
+  padded?: boolean;
 }
 
-export const Card = ({ children, className = '' }: CardProps) => {
-  return (
-    <StyledView className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 ${className}`}>
-      {children}
-    </StyledView>
-  );
-};
+export const Card = ({ children, className = '', padded = true, ...rest }: CardProps) => (
+  <View
+    {...rest}
+    className={`bg-white border border-slate-200 rounded-2xl ${padded ? 'p-4' : ''} ${className}`}
+  >
+    {children}
+  </View>
+);

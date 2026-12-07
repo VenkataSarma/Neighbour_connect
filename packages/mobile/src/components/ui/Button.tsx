@@ -1,54 +1,72 @@
 import React from 'react';
-import { TouchableOpacity, Text, ActivityIndicator, View } from 'react-native';
-import { styled } from 'nativewind';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
-const StyledTouchableOpacity = styled(TouchableOpacity);
-const StyledText = styled(Text);
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline';
+type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface ButtonProps {
   title: string;
-  onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline';
+  onPress?: () => void;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   loading?: boolean;
+  disabled?: boolean;
   fullWidth?: boolean;
+  icon?: React.ReactNode;
+  className?: string;
 }
+
+const CONTAINER: Record<ButtonVariant, string> = {
+  primary: 'bg-sky-500',
+  secondary: 'bg-slate-200',
+  ghost: 'bg-transparent',
+  danger: 'bg-red-500',
+  outline: 'bg-white border border-slate-300',
+};
+
+const TEXT: Record<ButtonVariant, string> = {
+  primary: 'text-white',
+  secondary: 'text-slate-900',
+  ghost: 'text-slate-600',
+  danger: 'text-white',
+  outline: 'text-slate-900',
+};
+
+const PADDING: Record<ButtonSize, string> = {
+  sm: 'px-3 py-2',
+  md: 'px-5 py-3',
+  lg: 'px-6 py-4',
+};
 
 export const Button = ({
   title,
   onPress,
   variant = 'primary',
+  size = 'md',
   loading = false,
-  fullWidth = false
+  disabled = false,
+  fullWidth = false,
+  icon,
+  className = '',
 }: ButtonProps) => {
-  const variants = {
-    primary: 'bg-sky-500',
-    secondary: 'bg-slate-200 dark:bg-slate-800',
-    ghost: 'bg-transparent',
-    danger: 'bg-red-500',
-    outline: 'bg-transparent border border-slate-300 dark:border-slate-700',
-  };
-
-  const textVariants = {
-    primary: 'text-white',
-    secondary: 'text-slate-900 dark:text-white',
-    ghost: 'text-slate-600 dark:text-slate-400',
-    danger: 'text-white',
-    outline: 'text-slate-900 dark:text-white',
-  };
+  const isDisabled = disabled || loading;
 
   return (
-    <StyledTouchableOpacity
+    <Pressable
       onPress={onPress}
-      disabled={loading}
-      className={`${variants[variant]} ${fullWidth ? 'w-full' : ''} px-6 py-3 rounded-xl items-center justify-center flex-row`}
+      disabled={isDisabled}
+      className={`${CONTAINER[variant]} ${PADDING[size]} rounded-xl flex-row items-center justify-center ${
+        fullWidth ? 'w-full' : ''
+      } ${isDisabled ? 'opacity-60' : ''} ${className}`}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' || variant === 'danger' ? 'white' : '#64748b'} />
+        <ActivityIndicator color={variant === 'primary' || variant === 'danger' ? '#ffffff' : '#0284c7'} />
       ) : (
-        <StyledText className={`${textVariants[variant]} font-semibold text-center`}>
-          {title}
-        </StyledText>
+        <>
+          {icon ? <View className="mr-2">{icon}</View> : null}
+          <Text className={`${TEXT[variant]} font-semibold text-center`}>{title}</Text>
+        </>
       )}
-    </StyledTouchableOpacity>
+    </Pressable>
   );
 };

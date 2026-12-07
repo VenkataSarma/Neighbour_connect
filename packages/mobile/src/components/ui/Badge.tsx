@@ -1,30 +1,44 @@
 import React from 'react';
-import { View, Text } from 'react-native';
-import { styled } from 'nativewind';
-
-const StyledView = styled(View);
-const StyledText = styled(Text);
+import { Text, View } from 'react-native';
 
 interface BadgeProps {
   children: React.ReactNode;
-  variant?: 'default' | 'success' | 'warning' | 'danger' | 'info';
+  variant?: 'default' | 'success' | 'warning' | 'danger' | 'info' | 'secondary';
   size?: 'sm' | 'md';
+  className?: string;
 }
 
-const VARIANT_MAP = {
-  default: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400',
-  success: 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400',
-  warning: 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400',
-  danger: 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400',
-  info: 'bg-sky-100 dark:bg-sky-900/30 text-sky-600 dark:text-sky-400',
+const CONTAINER: Record<NonNullable<BadgeProps['variant']>, string> = {
+  default: 'bg-slate-100',
+  success: 'bg-emerald-100',
+  warning: 'bg-amber-100',
+  danger: 'bg-red-100',
+  info: 'bg-sky-100',
+  secondary: 'bg-slate-200',
 };
 
-export const Badge = ({ children, variant = 'default', size = 'sm' }: BadgeProps) => {
-  return (
-    <StyledView className={`${VARIANT_MAP[variant]} ${size === 'sm' ? 'px-2 py-0.5' : 'px-3 py-1'} rounded-full`}>
-      <StyledText className={`text-xs font-medium ${VARIANT_MAP[variant].split(' ')[0] === 'bg-transparent' ? '' : ''}`}>
-        {children}
-      </StyledText>
-    </StyledView>
-  );
+const TEXT: Record<NonNullable<BadgeProps['variant']>, string> = {
+  default: 'text-slate-700',
+  success: 'text-emerald-700',
+  warning: 'text-amber-700',
+  danger: 'text-red-700',
+  info: 'text-sky-700',
+  secondary: 'text-slate-700',
 };
+
+export const Badge = ({
+  children,
+  variant = 'default',
+  size = 'sm',
+  className = '',
+}: BadgeProps) => (
+  <View
+    className={`${CONTAINER[variant]} ${
+      size === 'sm' ? 'px-2 py-0.5' : 'px-3 py-1'
+    } rounded-full self-start ${className}`}
+  >
+    <Text className={`${TEXT[variant]} ${size === 'sm' ? 'text-[11px]' : 'text-xs'} font-semibold`}>
+      {children}
+    </Text>
+  </View>
+);

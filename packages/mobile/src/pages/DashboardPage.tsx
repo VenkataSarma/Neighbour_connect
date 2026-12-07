@@ -1,58 +1,222 @@
-import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { styled } from 'nativewind';
+import React, { useMemo } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import {
+  CalendarDays,
+  MapPin,
+  PlusCircle,
+  Settings as SettingsIcon,
+  ShieldCheck,
+  Users,
+} from 'lucide-react-native';
+import { AppHeader } from '../components/AppHeader';
+import { ActivityCard } from '../components/ActivityCard';
 import { Card } from '../components/ui/Card';
-import { Avatar } from '../components/ui/Avatar';
-import { Badge } from '../components/ui/Badge';
-import { Button } from '../components/ui/Button';
+import { Screen } from '../components/ui/Screen';
+import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
+import { SectionHeader } from '../components/ui/Controls';
+import { useNearbyActivities, useTodayActivities } from '../hooks/useActivities';
+import { useMyProfile } from '../hooks/useProfile';
+import { useUnreadNotificationCount } from '../hooks/useNotifications';
+import { useAuth } from '../store/authStore';
 
-const StyledView = styled(View);
-const StyledText = styled(Text);
+const StatCard = ({
+  label,
+  value,
+  icon,
+  onPress,
+}: {
+  label: string;
+  value: number;
+  icon: React.ReactNode;
+  onPress?: () => void;
+}) => (
+  <Pressable onPress={onPress} disabled={!onPress} className="flex-1">
+    <Card className="items-center py-4 mx-1">
+      <View className="w-9 h-9 rounded-full bg-sky-50 items-center justify-center mb-2">
+        {icon}
+      </View>
+      <Text className="text-xl font-bold text-slate-900">{value}</Text>
+      <Text className="text-[10px] text-slate-500 text-center mt-0.5">{label}</Text>
+    </Card>
+  </Pressable>
+);
 
-export const DashboardPage = ({ navigation }: any) => {
+const QuickAction = ({
+  label,
+  icon,
+  onPress,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  onPress: () => void;
+}) => (
+  <Pressable onPress={onPress} className="flex-1">
+    <Card className="items-center py-3 mx-1">
+      {icon}
+      <Text className="text-[11px] font-semibold text-slate-700 mt-1.5 text-center">{label}</Text>
+    </Card>
+  </Pressable>
+);
+
+export const DashboardPage = () => {
+  const navigation = useNavigation<any>();
+  const { user } = useAuth();
+  const profileQuery = useMyProfile();
+  const todayQuery = useTodayActivities();
+  const unreadQuery = useUnreadNotificationCount();
+
+  const coordinates = profileQuery.data?.location?.coordinates;
+  const nearbyQuery = useNearbyActivities(coordinates ?? null);
+
+  const profile = profileQuery.data;
+  const firstName = useMemo(
+    () => (user?.fullName || 'there').split(' ')[0],
+    [user?.fullName]
+  );
+
+  const refreshing =
+    profileQuery.isRefetching || todayQuery.isRefetching || nearbyQuery.isRefetching;
+
+  const refresh = () => {
+    void profileQuery.refetch();
+    void todayQuery.refetch();
+    void nearbyQuery.refetch();
+    void unreadQuery.refetch();
+  };
+
+  const today = todayQuery.data ?? [];
+  const nearby = nearbyQuery.data ?? [];
+
   return (
-    <ScrollView className="flex-1 bg-slate-50 dark:bg-slate-950 px-6 py-8">
-      <StyledView className="flex-row justify-between items-center mb-8">
-        <StyledView>
-          <StyledText className="text-2xl font-bold text-slate-900 dark:text-white">Hello, John!</StyledText>
-          <StyledText className="text-slate-500 dark:text-slate-400">Explore your neighbourhood</StyledText>
-        </StyledView>
-        <Avatar size="md" />
-      </StyledView>
+    <Screen scroll refreshing={refreshing} onRefresh={refresh}>
+      <AppHeader
+        title={`Hi, ${firstName}`}
+        subtitle="Discover what's happening around you"
+        onNotifications={() => navigation.navigate('Notifications')}
+        unreadCount={unreadQuery.data ?? 0}
+      />
 
-      <StyledView className="grid-cols-2 gap-4 flex-row mb-8">
-        <Card className="flex-1 mr-2 p-4 items-center justify-center">
-          <StyledText className="text-2xl font-bold text-sky-500">12</StyledText>
-          <StyledText className="text-xs text-slate-500 dark:text-slate-400 text-center">Activities Today</StyledText>
-        </Card>
-        <Card className="flex-1 ml-2 p-4 items-center justify-center">
-          <StyledText className="text-2xl font-bold text-sky-500">45</StyledText>
-          <StyledText className="text-xs text-slate-500 dark:text-slate-400 text-center">Connections</StyledText>
-        </Card>
-      </StyledView>
+      {profileQuery.isLoading ? (
+        <LoadingState label="Loading your dashboard…" />
+      ) : profileQuery.isError ? (
+        <ErrorState
+          message="We could not load your profile."
+          onRetry={() => void profileQuery.refetch()}
+        />
+      ) : (
+        <>
+          <View className="flex-row -mx-1 mb-4">
+            <StatCard
+              label="Joined"
+              value={profile?.activitiesJoined ?? 0}
+              icon={<MapPin size={17} color="#0284c7" />}
+              onPress={() =>
+                navigation.navigate('History', { userId: user?._id, tab: 'joined' })
+              }
+            />
+            <StatCard
+              label="Created"
+              value={profile?.activitiesCreated ?? 0}
+              icon={<CalendarDays size={17} color="#0284c7" />}
+              onPress={() =>
+                navigation.navigate('History', { userId: user?._id, tab: 'created' })
+              }
+            />
+            <StatCard
+              label="Connections"
+              value={profile?.connectionsCount ?? 0}
+              icon={<Users size={17} color="#0284c7" />}
+              onPress={() =>
+                navigation.navigate('History', { userId: user?._id, tab: 'connections' })
+              }
+            />
+          </View>
 
-      <StyledText className="text-xl font-bold text-slate-900 dark:text-white mb-4">Nearby Activities</StyledText>
+          <View className="flex-row -mx-1 mb-6">
+            <QuickAction
+              label="Create"
+              icon={<PlusCircle size={20} color="#0284c7" />}
+              onPress={() => navigation.navigate('CreateActivity')}
+            />
+            <QuickAction
+              label="Find people"
+              icon={<Users size={20} color="#0284c7" />}
+              onPress={() => navigation.navigate('MainTabs', { screen: 'People' })}
+            />
+            <QuickAction
+              label="History"
+              icon={<ShieldCheck size={20} color="#0284c7" />}
+              onPress={() =>
+                navigation.navigate('History', { userId: user?._id, tab: 'created' })
+              }
+            />
+            <QuickAction
+              label="Settings"
+              icon={<SettingsIcon size={20} color="#0284c7" />}
+              onPress={() => navigation.navigate('Settings')}
+            />
+          </View>
 
-      {[1, 2, 3].map((i) => (
-        <Card key={i} className="mb-4 p-0 overflow-hidden">
-          <StyledView className="h-32 bg-sky-200 dark:bg-sky-900/30 w-full" />
-          <StyledView className="p-4">
-            <StyledView className="flex-row justify-between items-start mb-2">
-              <StyledText className="font-bold text-lg text-slate-900 dark:text-white">Morning Yoga Session</StyledText>
-              <Badge variant="success">Open</Badge>
-            </StyledView>
-            <StyledText className="text-slate-500 dark:text-slate-400 text-sm mb-4">
-              Join us for a relaxing yoga session at Jubilee Hills Park.
-            </StyledText>
-            <TouchableOpacity
-              onPress={() => navigation.navigate('ActivityDetail', { id: i })}
-              className="bg-sky-500 p-3 rounded-xl items-center"
-            >
-              <StyledText className="text-white font-semibold">View Details</StyledText>
-            </TouchableOpacity>
-          </StyledView>
-        </Card>
-      ))}
-    </ScrollView>
+          <SectionHeader
+            title="Happening today"
+            actionLabel="View all"
+            onAction={() => navigation.navigate('MainTabs', { screen: 'Activities' })}
+          />
+          {todayQuery.isLoading ? (
+            <LoadingState label="Finding activities today…" />
+          ) : todayQuery.isError ? (
+            <ErrorState onRetry={() => void todayQuery.refetch()} />
+          ) : today.length === 0 ? (
+            <Card className="mb-6">
+              <Text className="text-sm text-slate-600 text-center py-3">
+                No activities are scheduled for today. Why not create one?
+              </Text>
+            </Card>
+          ) : (
+            <View className="mb-4">
+              {today.slice(0, 3).map((activity) => (
+                <ActivityCard
+                  key={activity._id}
+                  activity={activity}
+                  onPress={() => navigation.navigate('ActivityDetail', { id: activity._id })}
+                />
+              ))}
+            </View>
+          )}
+
+          <SectionHeader title="Near you" actionLabel="Explore" onAction={() => navigation.navigate('MainTabs', { screen: 'Activities' })} />
+          {!coordinates ? (
+            <EmptyState
+              title="Set your location"
+              message="Add a location to your profile to see nearby activities."
+              actionLabel="Edit profile"
+              onAction={() => navigation.navigate('EditProfile')}
+            />
+          ) : nearbyQuery.isLoading ? (
+            <LoadingState label="Looking around you…" />
+          ) : nearbyQuery.isError ? (
+            <ErrorState onRetry={() => void nearbyQuery.refetch()} />
+          ) : nearby.length === 0 ? (
+            <EmptyState
+              title="Nothing nearby yet"
+              message="Try exploring all activities or create the first one in your area."
+              actionLabel="Explore activities"
+              onAction={() => navigation.navigate('MainTabs', { screen: 'Activities' })}
+            />
+          ) : (
+            nearby
+              .slice(0, 5)
+              .map((activity) => (
+                <ActivityCard
+                  key={activity._id}
+                  activity={activity}
+                  onPress={() => navigation.navigate('ActivityDetail', { id: activity._id })}
+                />
+              ))
+          )}
+        </>
+      )}
+    </Screen>
   );
 };

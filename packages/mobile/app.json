@@ -3,13 +3,14 @@
     "name": "Neighbourhood Connect",
     "slug": "neighbourhood-connect",
     "version": "1.0.0",
+    "scheme": "neighbourhoodconnect",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#0ea5e9"
     },
     "assetBundlePatterns": ["**/*"],
     "ios": {
@@ -18,14 +19,24 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.foreground.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0ea5e9"
       },
       "package": "com.neighbourhoodconnect.app"
     },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
     "plugins": [
       "expo-location",
-      "expo-notifications"
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Neighbourhood Connect uses your photos so you can add a profile photo and activity images.",
+          "cameraPermission": "Neighbourhood Connect uses your camera so you can take a profile photo or activity image."
+        }
+      ]
     ]
   }
 }

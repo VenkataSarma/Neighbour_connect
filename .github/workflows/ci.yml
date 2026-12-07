@@ -46,3 +46,9 @@ jobs:
 
       - name: Build admin
         run: npm run build:admin
+
+      - name: Typecheck mobile
+        run: npm run typecheck:mobile
+
+      - name: Build mobile (Expo web export)
+        run: npm run build:mobile

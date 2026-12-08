@@ -8,6 +8,9 @@ import { queryClient } from './lib/queryClient';
 import { AppLayout } from './components/layout/AppLayout';
 import { AuthLayout } from './components/layout/AuthLayout';
 
+// Global UI
+import { MobileAppDownloadButton } from './components/MobileAppDownloadButton';
+
 // Pages
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/auth/LoginPage';
@@ -25,6 +28,7 @@ import { MessagesPage } from './pages/MessagesPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { PeoplePage } from './pages/PeoplePage';
 import { SettingsPage } from './pages/SettingsPage';
+import { DownloadPage } from './pages/DownloadPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -52,6 +56,7 @@ function AppRoutes() {
     <Routes>
       {/* Public routes */}
       <Route path="/" element={isAuthenticated ? <Navigate to="/dashboard" /> : <LandingPage />} />
+      <Route path="/download" element={<DownloadPage />} />
 
       <Route element={<AuthLayout />}>
         <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" /> : <LoginPage />} />
@@ -96,6 +101,7 @@ function App() {
         <ThemeProvider>
           <BrowserRouter>
             <AppRoutes />
+            <MobileAppDownloadButton />
           </BrowserRouter>
         </ThemeProvider>
       </AuthProvider>

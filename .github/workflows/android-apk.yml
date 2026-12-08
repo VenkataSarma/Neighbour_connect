@@ -1,0 +1,169 @@
+# Builds a signed, installable Android APK and publishes it to a GitHub Release.
+#
+# The website's "Get the mobile app" button links to the `mobile-latest`
+# release, so once this workflow has run the download works for everyone.
+#
+# Run it from: Actions -> "Android APK" -> Run workflow
+# You must supply the backend URL the app should talk to (e.g.
+# https://your-backend.onrender.com/api/v1). Set it once as a repository
+# variable named MOBILE_API_URL to avoid typing it every time:
+#   Settings -> Secrets and variables -> Actions -> Variables -> New variable
+#
+# The generated APK is signed with the standard debug key: it installs fine by
+# sideloading (what the website instructs users to do) but it is NOT accepted by
+# Google Play. Configure a real upload key before publishing to the Play Store.
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: 'Backend REST base baked into the app (must end with /api/v1). Defaults to the MOBILE_API_URL repository variable.'
+        required: false
+        type: string
+      publish:
+        description: 'Publish the APK to the mobile-latest release (makes the website download button work).'
+        required: false
+        default: true
+        type: boolean
+  push:
+    tags:
+      - 'mobile-v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      API_URL: ${{ github.event.inputs.api_url || vars.MOBILE_API_URL }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate the backend URL
+        run: |
+          API_URL="${API_URL%/}"
+          if [ -z "$API_URL" ]; then
+            echo "::error::No backend URL. Set the MOBILE_API_URL repository variable or pass the api_url input."
+            exit 1
+          fi
+          case "$API_URL" in
+            https://*) ;;
+            *)
+              echo "::error::The backend URL must start with https:// (got: $API_URL)."
+              exit 1
+              ;;
+          esac
+          echo "Building against: $API_URL"
+          echo "API_URL=$API_URL" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Configure the mobile app
+        working-directory: packages/mobile
+        run: |
+          printf 'EXPO_PUBLIC_API_URL=%s\n' "$API_URL" > .env
+          cat .env
+
+      - name: Generate the native Android project
+        working-directory: packages/mobile
+        env:
+          EXPO_PUBLIC_API_URL: ${{ env.API_URL }}
+          CI: '1'
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Build the release APK
+        working-directory: packages/mobile/android
+        env:
+          EXPO_PUBLIC_API_URL: ${{ env.API_URL }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Collect the artifacts
+        run: |
+          mkdir -p dist-apk
+          APK_PATH="$(find packages/mobile/android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)"
+          if [ -z "$APK_PATH" ]; then
+            echo "::error::Gradle finished but no APK was produced."
+            exit 1
+          fi
+          cp "$APK_PATH" dist-apk/neighbourhood-connect.apk
+          (cd dist-apk && sha256sum neighbourhood-connect.apk > neighbourhood-connect.apk.sha256)
+          ls -lh dist-apk
+          cat dist-apk/neighbourhood-connect.apk.sha256
+
+      - name: Upload the APK as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: neighbourhood-connect-apk
+          path: dist-apk/*
+          retention-days: 30
+
+      - name: Publish the GitHub Release
+        if: ${{ github.event.inputs.publish != 'false' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(node -p "require('./packages/mobile/app.json').expo.version")"
+          SIZE="$(du -h dist-apk/neighbourhood-connect.apk | cut -f1)"
+          SHA="$(cut -d' ' -f1 dist-apk/neighbourhood-connect.apk.sha256)"
+
+          cat > release-notes.md <<EOF
+          Neighbourhood Connect for Android (APK).
+
+          - **Version:** ${VERSION}
+          - **Backend:** ${API_URL}
+          - **Commit:** ${GITHUB_SHA}
+          - **Size:** ${SIZE}
+          - **SHA-256:** \`${SHA}\`
+
+          Download \`neighbourhood-connect.apk\`, open it on your Android phone and
+          allow installs from your browser/Files app when prompted. Sign in with
+          your existing account — accounts, activities and chats are shared with
+          the website.
+
+          This build is signed for sideloading (not distributed through Google
+          Play), so Android may show a standard "unknown app" warning.
+          EOF
+
+          if gh release view mobile-latest >/dev/null 2>&1; then
+            gh release edit mobile-latest \
+              --title "Neighbourhood Connect ${VERSION} (Android)" \
+              --notes-file release-notes.md
+          else
+            gh release create mobile-latest \
+              --title "Neighbourhood Connect ${VERSION} (Android)" \
+              --notes-file release-notes.md \
+              --latest
+          fi
+          gh release upload mobile-latest dist-apk/* --clobber
+
+      - name: Summary
+        run: |
+          echo "### Android APK built" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Backend: \`$API_URL\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Download: https://github.com/${{ github.repository }}/releases/download/mobile-latest/neighbourhood-connect.apk" >> "$GITHUB_STEP_SUMMARY"

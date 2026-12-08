@@ -606,6 +606,7 @@ export const LandingPage = () => {
                 <li><Link to="/people" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Discover People</Link></li>
                 <li><Link to="/categories" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Categories</Link></li>
                 <li><Link to="/activities/create" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Create Activity</Link></li>
+                <li><Link to="/download" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Get the Android app</Link></li>
               </ul>
             </div>
 

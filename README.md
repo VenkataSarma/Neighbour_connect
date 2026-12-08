@@ -266,6 +266,35 @@ notifications work without extra configuration. Uploaded profile and activity im
 are served by the backend from MongoDB storage — no Cloudinary or other media host is
 required.
 
+### Building & Publishing the Android App (APK)
+
+The website shows a floating **Get the mobile app** button (bottom-right) that opens
+`/download`. That page downloads the APK attached to the `mobile-latest` GitHub
+Release. The APK itself is not committed — it is built by the **Android APK** workflow
+(`.github/workflows/android-apk.yml`).
+
+To publish (or update) the downloadable app:
+
+1. Add the production backend URL once as a repository variable:
+   **Settings → Secrets and variables → Actions → Variables → New repository variable**
+   - Name: `MOBILE_API_URL`
+   - Value: `https://<your-backend-host>/api/v1`
+2. Open **Actions → Android APK → Run workflow**. (You can also pass the URL as the
+   `api_url` input instead of creating the variable.)
+3. Wait for the job to finish. The signed APK is attached to the
+   `mobile-latest` release and the website's download button starts working
+   immediately — no Netlify redeploy needed.
+
+Notes:
+
+- A published APK must point at a public HTTPS backend; `localhost` /
+  `10.0.2.2` only work in development builds.
+- The build is signed with the standard debug key so it can be sideloaded onto a
+  phone. It is **not** Play-Store-ready — configure a release keystore for that.
+- Web build-time overrides: `VITE_MOBILE_APK_URL` (link the button at any direct
+  APK URL), `VITE_MOBILE_REPO` and `VITE_MOBILE_RELEASE_TAG` (use a different
+  repository/release).
+
 ### Test Backend
 
 ```bash

@@ -268,9 +268,9 @@ required.
 
 ### Building & Publishing the Android App (APK)
 
-The website shows a floating **Get the mobile app** button (bottom-right) that opens
+The website shows a floating **Get app** button (bottom-left) that opens
 `/download`. That page downloads the APK attached to the `mobile-latest` GitHub
-Release. The APK itself is not committed — it is built by the **Android APK** workflow
+Release and shows its SHA-256 checksum. The APK itself is not committed — it is built by the **Android APK** workflow
 (`.github/workflows/android-apk.yml`).
 
 To publish (or update) the downloadable app:

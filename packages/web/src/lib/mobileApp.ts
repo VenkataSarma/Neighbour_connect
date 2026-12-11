@@ -17,7 +17,7 @@ export const MOBILE_REPO =
 export const MOBILE_RELEASE_TAG =
   env.VITE_MOBILE_RELEASE_TAG?.trim() || 'mobile-latest';
 
-export const MOBILE_APK_FILE_NAME = 'neighbourhood-connect.apk';
+export const MOBILE_APK_FILE_NAME = 'sahavaas.apk';
 
 /** Stable direct link used when the GitHub API can't be reached. */
 export const FALLBACK_APK_URL = `https://github.com/${MOBILE_REPO}/releases/download/${MOBILE_RELEASE_TAG}/${MOBILE_APK_FILE_NAME}`;
@@ -31,6 +31,8 @@ export interface MobileBuild {
   sizeBytes: number | null;
   version: string | null;
   publishedAt: string | null;
+  /** Checksum printed by the release workflow, so users can verify the file. */
+  sha256: string | null;
 }
 
 interface GitHubReleaseAsset {
@@ -42,6 +44,7 @@ interface GitHubReleaseAsset {
 
 interface GitHubRelease {
   name?: string | null;
+  body?: string | null;
   published_at?: string | null;
   assets?: GitHubReleaseAsset[];
 }
@@ -51,6 +54,12 @@ const API_URL = `https://api.github.com/repos/${MOBILE_REPO}/releases/tags/${MOB
 const extractVersion = (release: GitHubRelease): string | null => {
   const match = (release.name ?? '').match(/v?(\d+\.\d+\.\d+)/);
   return match ? match[1] : null;
+};
+
+/** The workflow writes `- **SHA-256:** \`<hash>\`` into the release notes. */
+const extractSha256 = (release: GitHubRelease): string | null => {
+  const match = (release.body ?? '').match(/SHA-256[^\n]*?([a-f0-9]{64})/i);
+  return match ? match[1].toLowerCase() : null;
 };
 
 /**
@@ -66,6 +75,7 @@ export const fetchMobileBuild = async (): Promise<MobileBuild | null> => {
       sizeBytes: null,
       version: null,
       publishedAt: null,
+      sha256: null,
     };
   }
 
@@ -93,6 +103,7 @@ export const fetchMobileBuild = async (): Promise<MobileBuild | null> => {
     sizeBytes: typeof asset.size === 'number' ? asset.size : null,
     version: extractVersion(release),
     publishedAt: release.published_at ?? asset.updated_at ?? null,
+    sha256: extractSha256(release),
   };
 };
 

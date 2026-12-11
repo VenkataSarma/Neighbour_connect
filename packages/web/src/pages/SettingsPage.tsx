@@ -1,14 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Bell,
   Check,
+  Download,
   KeyRound,
   Lock,
   MapPin,
   Monitor,
   Moon,
   Shield,
+  Smartphone,
   Sun,
   Trash2,
   UserRound,
@@ -250,7 +252,7 @@ export const SettingsPage = () => {
       <div>
         <h1 className="text-3xl font-bold text-[var(--text)]">Settings</h1>
         <p className="text-[var(--text-secondary)] mt-2">
-          Manage your account, privacy and how Neighbourhood Connect works for you.
+          Manage your account, privacy and how Sahavaas works for you.
         </p>
       </div>
 
@@ -312,7 +314,7 @@ export const SettingsPage = () => {
       <Section
         icon={<Monitor size={20} />}
         title="Appearance"
-        description="Choose how Neighbourhood Connect looks. Your choice is saved to your account."
+        description="Choose how Sahavaas looks. Your choice is saved to your account."
       >
         <Card padding="lg">
           <div className="flex flex-wrap gap-3">
@@ -382,7 +384,7 @@ export const SettingsPage = () => {
       <Section
         icon={<Bell size={20} />}
         title="Notifications"
-        description="Decide which updates Neighbourhood Connect sends you."
+        description="Decide which updates Sahavaas sends you."
       >
         <Card padding="lg">
           <SettingRow
@@ -501,6 +503,30 @@ export const SettingsPage = () => {
         </Card>
       </Section>
 
+      {/* Mobile app */}
+      <Section
+        icon={<Smartphone size={20} />}
+        title="Mobile app"
+        description="Use Sahavaas on your Android phone."
+      >
+        <Card padding="lg">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <p className="font-medium text-[var(--text)]">Android app (APK)</p>
+              <p className="text-sm text-[var(--text-secondary)]">
+                Same account, activities and chats as the website. Install it directly —
+                no app store needed.
+              </p>
+            </div>
+            <Link to="/download" className="shrink-0">
+              <Button variant="secondary" leftIcon={<Download size={16} />}>
+                Download the app
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      </Section>
+
       {/* Danger zone */}
       <Section
         icon={<Trash2 size={20} />}
@@ -512,7 +538,7 @@ export const SettingsPage = () => {
             <div>
               <h3 className="font-medium text-[var(--text)]">Delete account</h3>
               <p className="text-sm text-[var(--text-secondary)]">
-                Deactivates your account and removes your access to Neighbourhood Connect.
+                Deactivates your account and removes your access to Sahavaas.
               </p>
             </div>
             <Button variant="danger" leftIcon={<Trash2 size={16} />} onClick={() => setConfirmDelete(true)}>

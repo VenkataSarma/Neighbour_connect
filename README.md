@@ -1,4 +1,4 @@
-# Neighbourhood Connect - Development Guide
+# Sahavaas - Development Guide
 
 [![CI](https://github.com/VenkataSarma/Neighbour_connect/actions/workflows/ci.yml/badge.svg)](https://github.com/VenkataSarma/Neighbour_connect/actions/workflows/ci.yml)
 
@@ -125,7 +125,7 @@ EMAIL_PORT=587
 EMAIL_SECURE=false
 EMAIL_USER=your_email@gmail.com
 EMAIL_PASS=your_app_specific_password
-EMAIL_FROM=Neighbourhood Connect <noreply@neighbourhoodconnect.app>
+EMAIL_FROM=Sahavaas <noreply@sahavaas.app>
 
 # Client URLs
 CLIENT_URL=http://localhost:5173

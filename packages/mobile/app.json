@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Neighbourhood Connect",
+    "name": "Sahavaas",
     "slug": "neighbourhood-connect",
     "version": "1.0.0",
     "scheme": "neighbourhoodconnect",
@@ -34,8 +34,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Neighbourhood Connect uses your photos so you can add a profile photo and activity images.",
-          "cameraPermission": "Neighbourhood Connect uses your camera so you can take a profile photo or activity image."
+          "photosPermission": "Sahavaas uses your photos so you can add a profile photo and activity images.",
+          "cameraPermission": "Sahavaas uses your camera so you can take a profile photo or activity image."
         }
       ]
     ]

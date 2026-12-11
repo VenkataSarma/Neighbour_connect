@@ -76,7 +76,7 @@ export const RegisterPage = ({ navigation }: Props) => {
       await login(payload.user, payload.accessToken, payload.refreshToken);
       Alert.alert(
         'Account created',
-        'Welcome to Neighbourhood Connect. Check your inbox to verify your email address.'
+        'Welcome to Sahavaas. Check your inbox to verify your email address.'
       );
     } catch (registerError) {
       setError(getErrorMessage(registerError, 'Could not create your account.'));

@@ -21,22 +21,24 @@ describe('fetchMobileBuild', () => {
   });
 
   it('picks the .apk asset out of the release', async () => {
+    const sha256 = 'a'.repeat(64);
     const fetchMock = vi.fn().mockResolvedValue(
       responseWith({
-        name: 'Neighbourhood Connect 1.2.3 (Android)',
+        name: 'Sahavaas 1.2.3 (Android)',
+        body: `- **SHA-256:** \`${sha256}\``,
         published_at: '2026-12-08T10:00:00Z',
         assets: [
           {
-            name: 'neighbourhood-connect.apk.sha256',
+            name: 'sahavaas.apk.sha256',
             size: 96,
             browser_download_url:
-              'https://github.com/o/r/releases/download/mobile-latest/neighbourhood-connect.apk.sha256',
+              'https://github.com/o/r/releases/download/mobile-latest/sahavaas.apk.sha256',
           },
           {
-            name: 'neighbourhood-connect.apk',
+            name: 'sahavaas.apk',
             size: 30 * 1024 * 1024,
             browser_download_url:
-              'https://github.com/o/r/releases/download/mobile-latest/neighbourhood-connect.apk',
+              'https://github.com/o/r/releases/download/mobile-latest/sahavaas.apk',
           },
         ],
       })
@@ -45,15 +47,40 @@ describe('fetchMobileBuild', () => {
 
     await expect(fetchMobileBuild()).resolves.toEqual({
       downloadUrl:
-        'https://github.com/o/r/releases/download/mobile-latest/neighbourhood-connect.apk',
-      fileName: 'neighbourhood-connect.apk',
+        'https://github.com/o/r/releases/download/mobile-latest/sahavaas.apk',
+      fileName: 'sahavaas.apk',
       sizeBytes: 30 * 1024 * 1024,
       version: '1.2.3',
       publishedAt: '2026-12-08T10:00:00Z',
+      sha256,
     });
 
     const [requestedUrl] = fetchMock.mock.calls[0];
     expect(String(requestedUrl)).toContain('/releases/tags/mobile-latest');
+  });
+
+  it('returns a null checksum when the release notes do not contain one', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        responseWith({
+          name: 'Sahavaas 1.2.3 (Android)',
+          body: 'No checksum here.',
+          assets: [
+            {
+              name: 'sahavaas.apk',
+              browser_download_url:
+                'https://github.com/o/r/releases/download/mobile-latest/sahavaas.apk',
+            },
+          ],
+        })
+      )
+    );
+
+    await expect(fetchMobileBuild()).resolves.toMatchObject({
+      fileName: 'sahavaas.apk',
+      sha256: null,
+    });
   });
 
   it('returns null when the release exists but has no APK asset', async () => {
@@ -82,10 +109,11 @@ describe('fetchMobileBuild', () => {
     const { fetchMobileBuild: fetchWithOverride } = await import('../mobileApp');
     await expect(fetchWithOverride()).resolves.toEqual({
       downloadUrl: 'https://cdn.test/app.apk',
-      fileName: 'neighbourhood-connect.apk',
+      fileName: 'sahavaas.apk',
       sizeBytes: null,
       version: null,
       publishedAt: null,
+      sha256: null,
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });

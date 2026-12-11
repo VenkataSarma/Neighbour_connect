@@ -5,6 +5,7 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import { Compass, Home, MessageCircle, User, Users } from 'lucide-react-native';
 import { queryClient } from './src/lib/queryClient';
@@ -127,10 +128,10 @@ const MainTabs = () => {
 const BootScreen = () => (
   <View className="flex-1 items-center justify-center bg-slate-50">
     <View className="w-16 h-16 rounded-2xl bg-sky-500 items-center justify-center mb-4">
-      <Text className="text-white text-2xl font-bold">NC</Text>
+      <Text className="text-white text-2xl font-bold">S</Text>
     </View>
     <ActivityIndicator size="large" color="#0ea5e9" />
-    <Text className="text-slate-500 text-sm mt-3">Loading Neighbourhood Connect…</Text>
+    <Text className="text-slate-500 text-sm mt-3">Loading Sahavaas.</Text>
   </View>
 );
 
@@ -171,17 +172,19 @@ const AppNavigator = () => {
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <RealtimeProvider>
-            <StatusBar style="dark" />
-            <NavigationContainer theme={navTheme}>
-              <AppNavigator />
-            </NavigationContainer>
-          </RealtimeProvider>
-        </AuthProvider>
-      </QueryClientProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <RealtimeProvider>
+              <StatusBar style="dark" />
+              <NavigationContainer theme={navTheme}>
+                <AppNavigator />
+              </NavigationContainer>
+            </RealtimeProvider>
+          </AuthProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

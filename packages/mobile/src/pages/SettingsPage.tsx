@@ -372,7 +372,7 @@ export const SettingsPage = ({ navigation }: Props) => {
           <Text className="text-base font-bold text-slate-900 ml-2">Notifications</Text>
         </View>
         <Text className="text-xs text-slate-500 mb-2">
-          Decide which updates Neighbourhood Connect sends you.
+          Decide which updates Sahavaas sends you.
         </Text>
         <ToggleRow
           title="Push notifications"
@@ -548,7 +548,7 @@ export const SettingsPage = ({ navigation }: Props) => {
         <Text className="text-xs text-slate-500 mb-2">Actions here cannot be undone.</Text>
         <Text className="text-sm font-semibold text-slate-900">Delete account</Text>
         <Text className="text-xs text-slate-500 mt-0.5 mb-3">
-          Deactivates your account and removes your access to Neighbourhood Connect.
+          Deactivates your account and removes your access to Sahavaas.
         </Text>
         <Button
           title="Delete account"
@@ -571,7 +571,7 @@ export const SettingsPage = ({ navigation }: Props) => {
 
       <Pressable onPress={() => void handleLogout()} className="items-center mt-4 mb-8">
         <Text className="text-xs text-slate-400">
-          Neighbourhood Connect · signed in as {baseUser?.email ?? 'your account'}
+          Sahavaas · signed in as {baseUser?.email ?? 'your account'}
         </Text>
       </Pressable>
     </Screen>

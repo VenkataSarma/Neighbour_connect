@@ -5,7 +5,7 @@ import { sendSuccess, sendError } from '../utils/apiResponse';
 const NOMINATIM = 'https://nominatim.openstreetmap.org';
 const USER_AGENT =
   process.env.NOMINATIM_USER_AGENT ||
-  'NeighbourhoodConnect/1.0 (location picker for neighbourhood activities)';
+  'Sahavaas/1.0 (location picker for neighbourhood activities)';
 
 type CacheEntry = { expiresAt: number; value: any };
 const cache = new Map<string, CacheEntry>();

@@ -195,9 +195,9 @@ export const LandingPage = () => {
           <div className="flex justify-between items-center h-16">
             <Link to="/" className="flex items-center gap-2">
               <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
-                <span className="text-white font-bold text-lg">NC</span>
+                <span className="text-white font-bold text-lg">S</span>
               </div>
-              <span className="font-semibold text-xl hidden sm:block">Neighbourhood Connect</span>
+              <span className="font-semibold text-xl hidden sm:block">Sahavaas</span>
             </Link>
             <div className="flex items-center gap-4">
               <Link to="/login" className="text-[var(--text-secondary)] hover:text-[var(--text)] font-medium transition-colors">
@@ -278,7 +278,7 @@ export const LandingPage = () => {
       <section className="py-24 px-4 bg-[var(--card)]">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <Badge variant="info" className="mb-4">Why Neighbourhood Connect? Why Now?</Badge>
+            <Badge variant="info" className="mb-4">Why Sahavaas? Why Now?</Badge>
             <h2 className="text-4xl font-bold text-[var(--text)] mb-4">
               The World Needs Real Connection More Than Ever
             </h2>
@@ -579,9 +579,9 @@ export const LandingPage = () => {
             <div className="md:col-span-2">
               <Link to="/" className="flex items-center gap-2 mb-6">
                 <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
-                  <span className="text-white font-bold text-lg">NC</span>
+                  <span className="text-white font-bold text-lg">S</span>
                 </div>
-                <span className="font-semibold text-xl">Neighbourhood Connect</span>
+                <span className="font-semibold text-xl">Sahavaas</span>
               </Link>
               <p className="text-[var(--text-secondary)] max-w-sm mb-6">
                 Building real connections in a digital world. Find your tribe, share your passions, experience more together.
@@ -633,7 +633,7 @@ export const LandingPage = () => {
 
           <div className="pt-8 border-t border-[var(--border)] flex flex-col md:flex-row justify-between items-center">
             <p className="text-[var(--text-secondary)] text-sm">
-              © 2026 Neighbourhood Connect. All rights reserved.
+              © 2026 Sahavaas. All rights reserved.
             </p>
             <div className="flex gap-6 mt-4 md:mt-0">
               <Link to="/privacy" className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors">Privacy Policy</Link>

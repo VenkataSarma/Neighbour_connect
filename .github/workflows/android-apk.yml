@@ -100,7 +100,41 @@ jobs:
         working-directory: packages/mobile/android
         env:
           EXPO_PUBLIC_API_URL: ${{ env.API_URL }}
-        run: ./gradlew assembleRelease --no-daemon
+        shell: bash
+        run: |
+          set -o pipefail
+
+          # The Expo template caps Gradle at 2 GB of heap, which is not always
+          # enough to compile every autolinked module on a clean CI runner.
+          printf '\norg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m\n' >> gradle.properties
+          printf 'kotlin.daemon.jvmargs=-Xmx2048m\n' >> gradle.properties
+
+          if ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee gradle-release.log; then
+            exit 0
+          fi
+
+          # Turn the interesting part of the error into a check annotation so the
+          # reason is visible on the run page without sign-in-only log access.
+          EXCERPT="$(sed -n '/FAILURE: Build failed/,$p' gradle-release.log | head -n 40)"
+          if [ -z "$EXCERPT" ]; then
+            EXCERPT="$(tail -n 40 gradle-release.log)"
+          fi
+          EXCERPT="${EXCERPT//'%'/'%25'}"
+          EXCERPT="${EXCERPT//$'\r'/''}"
+          EXCERPT="${EXCERPT//$'\n'/'%0A'}"
+          echo "::error title=Gradle release build failed::${EXCERPT}"
+          exit 1
+
+      - name: Upload the Gradle log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-release-log
+          path: |
+            packages/mobile/android/gradle-release.log
+            packages/mobile/android/app/build/reports/**
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Collect the artifacts
         run: |
@@ -110,15 +144,15 @@ jobs:
             echo "::error::Gradle finished but no APK was produced."
             exit 1
           fi
-          cp "$APK_PATH" dist-apk/neighbourhood-connect.apk
-          (cd dist-apk && sha256sum neighbourhood-connect.apk > neighbourhood-connect.apk.sha256)
+          cp "$APK_PATH" dist-apk/sahavaas.apk
+          (cd dist-apk && sha256sum sahavaas.apk > sahavaas.apk.sha256)
           ls -lh dist-apk
-          cat dist-apk/neighbourhood-connect.apk.sha256
+          cat dist-apk/sahavaas.apk.sha256
 
       - name: Upload the APK as a workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: neighbourhood-connect-apk
+          name: sahavaas-apk
           path: dist-apk/*
           retention-days: 30
 
@@ -128,11 +162,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="$(node -p "require('./packages/mobile/app.json').expo.version")"
-          SIZE="$(du -h dist-apk/neighbourhood-connect.apk | cut -f1)"
-          SHA="$(cut -d' ' -f1 dist-apk/neighbourhood-connect.apk.sha256)"
+          SIZE="$(du -h dist-apk/sahavaas.apk | cut -f1)"
+          SHA="$(cut -d' ' -f1 dist-apk/sahavaas.apk.sha256)"
 
           cat > release-notes.md <<EOF
-          Neighbourhood Connect for Android (APK).
+          Sahavaas for Android (APK).
 
           - **Version:** ${VERSION}
           - **Backend:** ${API_URL}
@@ -140,7 +174,7 @@ jobs:
           - **Size:** ${SIZE}
           - **SHA-256:** \`${SHA}\`
 
-          Download \`neighbourhood-connect.apk\`, open it on your Android phone and
+          Download \`sahavaas.apk\`, open it on your Android phone and
           allow installs from your browser/Files app when prompted. Sign in with
           your existing account — accounts, activities and chats are shared with
           the website.
@@ -151,11 +185,11 @@ jobs:
 
           if gh release view mobile-latest >/dev/null 2>&1; then
             gh release edit mobile-latest \
-              --title "Neighbourhood Connect ${VERSION} (Android)" \
+              --title "Sahavaas ${VERSION} (Android)" \
               --notes-file release-notes.md
           else
             gh release create mobile-latest \
-              --title "Neighbourhood Connect ${VERSION} (Android)" \
+              --title "Sahavaas ${VERSION} (Android)" \
               --notes-file release-notes.md \
               --latest
           fi
@@ -166,4 +200,4 @@ jobs:
           echo "### Android APK built" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "- Backend: \`$API_URL\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Download: https://github.com/${{ github.repository }}/releases/download/mobile-latest/neighbourhood-connect.apk" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Download: https://github.com/${{ github.repository }}/releases/download/mobile-latest/sahavaas.apk" >> "$GITHUB_STEP_SUMMARY"

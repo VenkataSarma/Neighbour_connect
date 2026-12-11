@@ -1,7 +1,7 @@
 import { Link, Outlet } from 'react-router-dom';
 import { useAuth } from '../../store/authStore';
 import { useTheme } from '../../store/themeStore';
-import { Bell, MessageCircle, Menu, Moon, Sun, User, LogOut, Settings, Calendar, Users, Home } from 'lucide-react';
+import { Bell, MessageCircle, Menu, Moon, Sun, User, LogOut, Settings, Calendar, Users, Home, Smartphone } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
 import { useState } from 'react';
 import { resolveAssetUrl } from '../../lib/api';
@@ -23,9 +23,9 @@ export const AppLayout = () => {
             {/* Logo */}
             <Link to="/dashboard" className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-[var(--accent)] flex items-center justify-center">
-                <span className="text-white font-bold">NC</span>
+                <span className="text-white font-bold">S</span>
               </div>
-              <span className="font-semibold text-lg hidden sm:block">Neighbourhood Connect</span>
+              <span className="font-semibold text-lg hidden sm:block">Sahavaas</span>
             </Link>
 
             {/* Desktop Navigation */}
@@ -93,6 +93,14 @@ export const AppLayout = () => {
                       <Settings size={16} />
                       <span>Settings</span>
                     </Link>
+                    <Link
+                      to="/download"
+                      className="flex items-center gap-2 px-4 py-2 hover:bg-[var(--accent-light)] text-[var(--text)]"
+                      onClick={() => setShowUserMenu(false)}
+                    >
+                      <Smartphone size={16} />
+                      <span>Get mobile app</span>
+                    </Link>
                     <button
                       onClick={() => {
                         logout();
@@ -132,6 +140,14 @@ export const AppLayout = () => {
             </Link>
             <Link to="/messages" className="block px-4 py-2 hover:bg-[var(--accent-light)] text-[var(--text)]">
               Messages
+            </Link>
+            <Link
+              to="/download"
+              className="flex items-center gap-2 px-4 py-2 hover:bg-[var(--accent-light)] text-[var(--text)]"
+              onClick={() => setShowMobileMenu(false)}
+            >
+              <Smartphone size={18} />
+              <span>Download the mobile app</span>
             </Link>
           </div>
         )}

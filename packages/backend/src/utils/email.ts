@@ -4,7 +4,7 @@ const EMAIL_HOST = process.env.SMTP_HOST || process.env.EMAIL_HOST || 'smtp.gmai
 const EMAIL_PORT = parseInt(process.env.SMTP_PORT || process.env.EMAIL_PORT || '587', 10);
 const EMAIL_USER = process.env.SMTP_USER || process.env.EMAIL_USER;
 const EMAIL_PASS = process.env.SMTP_PASS || process.env.EMAIL_PASS;
-const EMAIL_FROM = process.env.EMAIL_FROM || 'Neighbourhood Connect <noreply@neighbourhoodconnect.app>';
+const EMAIL_FROM = process.env.EMAIL_FROM || 'Sahavaas <noreply@sahavaas.app>';
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 
@@ -77,10 +77,10 @@ export const sendVerificationEmail = async (
   const mailOptions: nodemailer.SendMailOptions = {
     from: EMAIL_FROM,
     to,
-    subject: 'Verify Your Email - Neighbourhood Connect',
+    subject: 'Verify Your Email - Sahavaas',
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #167D5A;">Welcome to Neighbourhood Connect!</h2>
+        <h2 style="color: #167D5A;">Welcome to Sahavaas!</h2>
         <p>Hi ${name},</p>
         <p>Thank you for signing up! Please verify your email address to get started.</p>
         <div style="margin: 30px 0;">
@@ -110,7 +110,7 @@ export const sendPasswordResetEmail = async (
   const mailOptions: nodemailer.SendMailOptions = {
     from: EMAIL_FROM,
     to,
-    subject: 'Password Reset Request - Neighbourhood Connect',
+    subject: 'Password Reset Request - Sahavaas',
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2 style="color: #167D5A;">Password Reset Request</h2>

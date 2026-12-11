@@ -28,5 +28,10 @@
   },
   "devDependencies": {
     "typescript": "^5.3.3"
+  },
+  "//overrides": "Native modules must resolve to the versions Expo SDK 51 autolinks. npm auto-installs newer peer versions otherwise, which produces duplicate native module copies.",
+  "overrides": {
+    "react-native-gesture-handler": "~2.16.1",
+    "react-native-svg": "15.2.0"
   }
 }

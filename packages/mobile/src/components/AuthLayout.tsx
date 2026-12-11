@@ -45,7 +45,7 @@ export const AuthLayout = ({
 
         <View className="items-center mb-6">
           <View className="w-16 h-16 rounded-2xl bg-sky-500 items-center justify-center mb-4">
-            <Text className="text-white text-2xl font-bold">NC</Text>
+            <Text className="text-white text-2xl font-bold">S</Text>
           </View>
           <Text className="text-3xl font-bold text-slate-900 text-center">{title}</Text>
           {subtitle ? (

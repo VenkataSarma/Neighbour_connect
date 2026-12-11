@@ -94,10 +94,10 @@ export const DownloadPage = () => {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-2">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600">
-              <span className="text-lg font-bold text-white">NC</span>
+              <span className="text-lg font-bold text-white">S</span>
             </div>
             <span className="hidden text-lg font-semibold text-[var(--text)] sm:block">
-              Neighbourhood Connect
+              Sahavaas
             </span>
           </Link>
           <Link
@@ -119,7 +119,7 @@ export const DownloadPage = () => {
                 <Smartphone size={14} className="mr-1.5" /> Mobile app
               </Badge>
               <h1 className="mb-4 text-4xl font-bold leading-tight text-[var(--text)] sm:text-5xl">
-                Neighbourhood Connect,
+                Sahavaas,
                 <span className="text-[var(--accent)]"> in your pocket</span>
               </h1>
               <p className="mb-6 max-w-xl text-lg text-[var(--text-secondary)]">
@@ -214,6 +214,14 @@ export const DownloadPage = () => {
                         {formatBuildDate(build.publishedAt) ?? '—'}
                       </dd>
                     </div>
+                    {build.sha256 ? (
+                      <div className="col-span-2">
+                        <dt className="text-[var(--text-secondary)]">SHA-256 checksum</dt>
+                        <dd className="break-all font-mono text-xs text-[var(--text)]">
+                          {build.sha256}
+                        </dd>
+                      </div>
+                    ) : null}
                   </dl>
                   <a
                     href={build.downloadUrl}
@@ -223,7 +231,8 @@ export const DownloadPage = () => {
                     Download APK
                   </a>
                   <p className="text-center text-xs text-[var(--text-secondary)]">
-                    Direct download from the official GitHub release.
+                    Direct download from the official GitHub release. Compare the SHA-256
+                    checksum after downloading if you want to verify the file.
                   </p>
                 </div>
               ) : (
@@ -373,7 +382,7 @@ export const DownloadPage = () => {
 
       <footer className="border-t border-[var(--border)] bg-[var(--card)] px-4 py-8 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-sm text-[var(--text-secondary)] sm:flex-row">
-          <p>© 2026 Neighbourhood Connect. All rights reserved.</p>
+          <p>© 2026 Sahavaas. All rights reserved.</p>
           <Link to="/" className="font-medium text-[var(--accent)] hover:underline">
             Back to the website
           </Link>

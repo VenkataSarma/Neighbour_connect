@@ -289,11 +289,11 @@ export const LandingPage = () => {
 
           <div className="grid md:grid-cols-3 gap-8">
             {features.map((feature, index) => (
-              <div key={index} className="relative">
-                <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-16 h-16 rounded-2xl flex items-center justify-center ${feature.color}`}>
+              <div key={index} className="relative pt-8">
+                <div className={`absolute top-0 left-1/2 -translate-x-1/2 z-10 w-16 h-16 rounded-2xl flex items-center justify-center shadow-sm ${feature.color}`}>
                   <feature.icon className="text-white" size={28} />
                 </div>
-                <Card padding="lg" className="pt-10 h-full text-center">
+                <Card padding="lg" className="pt-12 h-full text-center">
                   <h3 className="text-xl font-semibold text-[var(--text)] mb-3">{feature.title}</h3>
                   <p className="text-[var(--text-secondary)]">{feature.description}</p>
                 </Card>

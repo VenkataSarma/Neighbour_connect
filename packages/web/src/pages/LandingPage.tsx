@@ -168,11 +168,11 @@ export const LandingPage = () => {
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <Link to="/" className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
-                <span className="text-white font-bold text-lg">S</span>
+            <Link to="/" className="flex items-center gap-2 shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shrink-0">
+                <span className="text-white font-bold text-lg leading-none">S</span>
               </div>
-              <span className="font-semibold text-xl hidden sm:block">Sahavaas</span>
+              <span className="font-semibold text-xl hidden sm:block whitespace-nowrap leading-tight">Sahavaas</span>
             </Link>
             <div className="flex items-center gap-4">
               <Link to="/login" className="text-[var(--text-secondary)] hover:text-[var(--text)] font-medium transition-colors">

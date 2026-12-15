@@ -18,10 +18,11 @@ export const useProfile = (userId?: string | null) =>
     enabled: !!userId,
   });
 
-export const useMyProfile = () =>
+export const useMyProfile = (enabled = true) =>
   useQuery({
     queryKey: ['myProfile'],
     queryFn: async () => unwrap<Profile>(await api.get('/profile/me')),
+    enabled,
   });
 
 export const useUserActivities = (userId?: string | null) =>
@@ -100,6 +101,18 @@ export const useUpdateLocation = () => {
       city: string;
       locality: string;
     }) => unwrap<UserProfile>(await api.put('/profile/me/location', location)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: ['myProfile'] });
+      void queryClient.invalidateQueries({ queryKey: ['account'] });
+    },
+  });
+};
+
+export const useCompleteOnboarding = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => unwrap<Profile>(await api.put('/profile/me/onboarding/complete')),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
       void queryClient.invalidateQueries({ queryKey: ['myProfile'] });

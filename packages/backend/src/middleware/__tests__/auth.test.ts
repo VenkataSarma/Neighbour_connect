@@ -1,7 +1,7 @@
 import type { NextFunction } from 'express';
 import User from '../../models/User';
 import { verifyAccessToken } from '../../utils/jwt';
-import { optionalAuth, protect, restrictTo, type AuthRequest } from '../auth';
+import { optionalAuth, protect, requireVerifiedEmail, restrictTo, type AuthRequest } from '../auth';
 import { mockNext, mockRequest, mockResponse } from '../../test/testUtils';
 
 jest.mock('../../models/User', () => ({
@@ -24,6 +24,7 @@ const user = (overrides: Record<string, unknown> = {}) => ({
   email: 'someone@example.test',
   isActive: true,
   isSuspended: false,
+  isEmailVerified: true,
   lastSeen: new Date(),
   ...overrides,
 });
@@ -132,6 +133,7 @@ describe('protect', () => {
       userId: '507f1f77bcf86cd799439011',
       role: 'admin',
       email: 'someone@example.test',
+      isEmailVerified: true,
     });
     expect(next).toHaveBeenCalledTimes(1);
   });
@@ -193,6 +195,56 @@ describe('optionalAuth', () => {
     await optionalAuth(req, mockResponse(), mockNext());
 
     expect(req.user).toBeUndefined();
+  });
+});
+
+describe('requireVerifiedEmail', () => {
+  const run = (user?: { userId: string; role: string; isEmailVerified?: boolean }) => {
+    const req = mockRequest(user ? { user } : {}) as AuthRequest;
+    const res = mockResponse();
+    const next = mockNext();
+    (requireVerifiedEmail as (r: AuthRequest, s: typeof res, n: NextFunction) => void)(
+      req,
+      res,
+      next
+    );
+    return { res, next };
+  };
+
+  it('rejects unauthenticated requests', () => {
+    const { res, next } = run();
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('blocks an unverified user with a machine-readable code', () => {
+    const { res, next } = run({ userId: 'u1', role: 'user', isEmailVerified: false });
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success: false,
+        errors: expect.arrayContaining([
+          expect.objectContaining({ code: 'EMAIL_NOT_VERIFIED' }),
+        ]),
+      })
+    );
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('blocks a legacy account with no verification flag', () => {
+    const { res, next } = run({ userId: 'u1', role: 'user' });
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('allows a verified user through', () => {
+    const { res, next } = run({ userId: 'u1', role: 'user', isEmailVerified: true });
+
+    expect(res.status).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledTimes(1);
   });
 });
 

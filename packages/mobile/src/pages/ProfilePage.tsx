@@ -19,6 +19,7 @@ import { Card } from '../components/ui/Card';
 import { Screen } from '../components/ui/Screen';
 import { ErrorState, LoadingState } from '../components/ui/States';
 import { SectionHeader } from '../components/ui/Controls';
+import { ShareActivityButton } from '../components/share/ShareActivityButton';
 import {
   useMyProfile,
   useUpdateProfilePhoto,
@@ -63,6 +64,12 @@ const ActivityRow = ({
           {activity.locality ? ` · ${activity.locality}` : ''}
         </Text>
       </View>
+      <ShareActivityButton
+        activityId={activity._id}
+        title={activity.title}
+        compact
+        className="ml-2 mr-2"
+      />
       <Badge variant={activity.status === 'open' ? 'success' : 'secondary'}>
         {titleCase(activity.status)}
       </Badge>

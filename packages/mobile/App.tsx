@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Compass, Home, MessageCircle, User, Users } from 'lucide-react-native';
 import { queryClient } from './src/lib/queryClient';
 import { AuthProvider, useAuth } from './src/store/authStore';
+import { AccountGates } from './src/components/auth/AccountGates';
 import { RealtimeProvider } from './src/store/realtime';
 import { useConversations, totalUnreadMessages } from './src/hooks/useMessages';
 import type { MainTabParamList, RootStackParamList } from './src/navigation/types';
@@ -181,6 +182,7 @@ export default function App() {
               <NavigationContainer theme={navTheme}>
                 <AppNavigator />
               </NavigationContainer>
+              <AccountGates />
             </RealtimeProvider>
           </AuthProvider>
         </QueryClientProvider>

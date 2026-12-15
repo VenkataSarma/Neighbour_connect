@@ -3,9 +3,12 @@ import { useAuth } from '../../store/authStore';
 import { useTheme } from '../../store/themeStore';
 import { Bell, MessageCircle, Menu, Moon, Sun, User, LogOut, Settings, Calendar, Users, Home, Smartphone } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
-import { useState } from 'react';
-import { resolveAssetUrl } from '../../lib/api';
+import { useState, useEffect } from 'react';
+import { resolveAssetUrl, EMAIL_VERIFICATION_REQUIRED_EVENT } from '../../lib/api';
 import { useUnreadNotificationCount } from '../../hooks/useNotifications';
+import { LocationMenu } from './LocationMenu';
+import { ProfileOnboardingModal } from '../onboarding/ProfileOnboardingModal';
+import { EmailVerificationModal } from '../auth/EmailVerificationModal';
 
 export const AppLayout = () => {
   const { user, logout } = useAuth();
@@ -13,6 +16,41 @@ export const AppLayout = () => {
   const { data: unreadCount = 0 } = useUnreadNotificationCount();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [showVerification, setShowVerification] = useState(false);
+
+  // Email/password accounts start unverified; Google sign-in accounts are
+  // already verified. "Later" only hides the prompt for this browser session,
+  // the server still blocks gated actions until the address is confirmed.
+  useEffect(() => {
+    if (!user) {
+      setShowVerification(false);
+      return;
+    }
+
+    const skipped =
+      sessionStorage.getItem(`email-verification-skipped:${user._id}`) === '1';
+    setShowVerification(user.isEmailVerified === false && !skipped);
+  }, [user?._id, user?.isEmailVerified]);
+
+  // Reopen the prompt whenever an action is rejected for an unverified email.
+  useEffect(() => {
+    const handleVerificationRequired = () => {
+      if (!user) return;
+      sessionStorage.removeItem(`email-verification-skipped:${user._id}`);
+      setShowVerification(true);
+    };
+
+    window.addEventListener(EMAIL_VERIFICATION_REQUIRED_EVENT, handleVerificationRequired);
+    return () =>
+      window.removeEventListener(EMAIL_VERIFICATION_REQUIRED_EVENT, handleVerificationRequired);
+  }, [user]);
+
+  const dismissVerification = () => {
+    if (user) {
+      sessionStorage.setItem(`email-verification-skipped:${user._id}`, '1');
+    }
+    setShowVerification(false);
+  };
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
@@ -50,6 +88,8 @@ export const AppLayout = () => {
 
             {/* Right side */}
             <div className="flex items-center gap-3">
+              <LocationMenu />
+
               <button
                 onClick={toggleTheme}
                 className="p-2 rounded-lg hover:bg-[var(--accent-light)] text-[var(--text)] transition-colors"
@@ -157,6 +197,12 @@ export const AppLayout = () => {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Outlet />
       </main>
+
+      {/* Email verification comes first so the profile setup is not shown over it. */}
+      <EmailVerificationModal isOpen={showVerification} onClose={dismissVerification} />
+
+      {/* First-login profile setup. Uses the same details as the profile page. */}
+      <ProfileOnboardingModal paused={showVerification} />
     </div>
   );
 };

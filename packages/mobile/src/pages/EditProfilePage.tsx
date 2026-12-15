@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Chip } from '../components/ui/Controls';
 import { Input } from '../components/ui/Input';
+import { LocationSearch } from '../components/ui/LocationSearch';
 import { Screen } from '../components/ui/Screen';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { ErrorState, LoadingState } from '../components/ui/States';
@@ -385,6 +386,14 @@ export const EditProfilePage = ({ navigation }: Props) => {
 
       <Card className="mb-4">
         <Text className="text-base font-bold text-slate-900 mb-3">Location</Text>
+        <LocationSearch
+          onSelect={(place) => {
+            setField('city', place.city);
+            setField('locality', place.locality);
+            setField('longitude', place.coordinates[0].toFixed(6));
+            setField('latitude', place.coordinates[1].toFixed(6));
+          }}
+        />
         <View className="flex-row -mx-1">
           <View className="flex-1 px-1">
             <Input

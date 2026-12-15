@@ -1,5 +1,6 @@
 import { Response, NextFunction } from 'express';
 import crypto from 'crypto';
+import { OAuth2Client, TokenPayload } from 'google-auth-library';
 import { AuthRequest } from '../middleware/auth';
 import User from '../models/User';
 import UserProfile from '../models/UserProfile';
@@ -152,6 +153,166 @@ export const login = async (
       accessToken,
       refreshToken,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Google does not give us a username, so derive one from the email local part.
+ * Falls back to a padded value when the result is shorter than the 3 character
+ * minimum, and appends a counter if the name is already taken.
+ */
+const buildUniqueUsername = async (email: string): Promise<string> => {
+  const raw = (email.split('@')[0] || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '')
+    .slice(0, 24);
+
+  let base = raw.length >= 3 ? raw : `user${raw}`.slice(0, 24);
+  if (base.length < 3) base = `${base}user`.slice(0, 24);
+
+  let candidate = base;
+  let suffix = 0;
+  while (await User.exists({ username: candidate })) {
+    suffix += 1;
+    candidate = `${base.slice(0, 26)}${suffix}`;
+    if (suffix > 9999) {
+      candidate = `${base.slice(0, 20)}${crypto.randomBytes(4).toString('hex')}`;
+      break;
+    }
+  }
+
+  return candidate.slice(0, 30);
+};
+
+/**
+ * Sign in (or create an account) with a Google ID token.
+ *
+ * The token is verified server-side against GOOGLE_CLIENT_ID, so a forged
+ * credential from the browser is rejected. Accounts are matched by verified
+ * email; a brand new one gets a random unusable password (the user signs in
+ * with Google from now on) and the same default profile as registration.
+ */
+export const googleAuth = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void | Response> => {
+  try {
+    const { idToken } = req.body as { idToken?: string };
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+
+    if (!clientId) {
+      return sendError(
+        res,
+        503,
+        'Google sign-in is not configured on the server. Please use email and password.'
+      );
+    }
+
+    if (!idToken) {
+      return sendError(res, 400, 'Google credential is required');
+    }
+
+    let payload: TokenPayload | undefined;
+    try {
+      const client = new OAuth2Client(clientId);
+      const ticket = await client.verifyIdToken({ idToken, audience: clientId });
+      payload = ticket.getPayload();
+    } catch {
+      return sendError(res, 401, 'Google sign-in failed. Please try again.');
+    }
+
+    if (!payload?.email) {
+      return sendError(res, 401, 'Google account did not provide an email address');
+    }
+
+    if (!payload.email_verified) {
+      return sendError(res, 403, 'Your Google email address is not verified');
+    }
+
+    const email = payload.email.toLowerCase();
+    let user = await User.findByEmail(email);
+    let isNewUser = false;
+
+    if (!user) {
+      const fullName = (payload.name || email.split('@')[0]).trim().slice(0, 100);
+      const username = await buildUniqueUsername(email);
+
+      user = await User.create({
+        email,
+        // Google users do not have a password; store a random one so the field
+        // contract is satisfied and password login stays impossible.
+        password: crypto.randomBytes(32).toString('hex'),
+        fullName,
+        username,
+        isEmailVerified: true,
+      });
+
+      isNewUser = true;
+    } else {
+      if (!user.isActive) {
+        return sendError(res, 403, 'Your account has been deactivated');
+      }
+      if (user.isSuspended) {
+        return sendError(
+          res,
+          403,
+          `Your account has been suspended. Reason: ${user.suspendedReason || 'Policy violation'}`
+        );
+      }
+      if (!user.isEmailVerified) {
+        user.isEmailVerified = true;
+        await user.save();
+      }
+    }
+
+    // Make sure every account has a profile, including Google-first signups.
+    let profile = await UserProfile.findOne({ user: user._id });
+    if (!profile) {
+      profile = await UserProfile.create({
+        user: user._id,
+        city: 'Hyderabad',
+        locality: '',
+        location: {
+          type: 'Point',
+          coordinates: [78.4867, 17.3850],
+        },
+      });
+    }
+
+    const accessToken = generateAccessToken(user._id.toString(), user.role);
+    const refreshToken = generateRefreshToken(user._id.toString());
+
+    await createSession({
+      userId: user._id,
+      refreshToken,
+      userAgent: req.headers['user-agent'],
+      ip: req.ip,
+    });
+
+    await User.updateOne({ _id: user._id }, { $set: { lastSeen: new Date() } });
+
+    return sendSuccess(
+      res,
+      isNewUser ? 201 : 200,
+      isNewUser ? 'Account created with Google' : 'Login successful',
+      {
+        user: {
+          _id: user._id,
+          email: user.email,
+          fullName: user.fullName,
+          username: user.username,
+          role: user.role,
+          isEmailVerified: user.isEmailVerified,
+          preferences: user.preferences,
+          profile,
+        },
+        accessToken,
+        refreshToken,
+      }
+    );
   } catch (error) {
     next(error);
   }
@@ -342,6 +503,42 @@ export const verifyEmail = async (
     await user.save();
 
     return sendSuccess(res, 200, 'Email verified successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Re-send the verification link for the signed-in user. The token is always
+ * regenerated so an old link cannot be reused, and the response is idempotent:
+ * an already-verified account simply gets a success message without an email.
+ */
+export const resendVerificationEmail = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void | Response> => {
+  try {
+    const user = await User.findById(req.user?.userId);
+
+    if (!user) {
+      return sendError(res, 404, 'User not found');
+    }
+
+    if (user.isEmailVerified) {
+      return sendSuccess(res, 200, 'Your email address is already verified');
+    }
+
+    const emailVerificationToken = crypto.randomBytes(32).toString('hex');
+    const emailVerificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+
+    user.emailVerificationToken = emailVerificationToken;
+    user.emailVerificationExpires = emailVerificationExpires;
+    await user.save();
+
+    await sendVerificationEmail(user.email, user.fullName, emailVerificationToken);
+
+    return sendSuccess(res, 200, 'Verification email sent. Please check your inbox.');
   } catch (error) {
     next(error);
   }

@@ -13,7 +13,7 @@ import {
   withdrawMessageRequest,
   resendMessageRequest,
 } from '../controllers/message.controller';
-import { protect } from '../middleware/auth';
+import { protect, requireVerifiedEmail } from '../middleware/auth';
 import { validateRequest } from '../middleware/validate';
 
 const router = Router();
@@ -24,6 +24,7 @@ router.get('/conversations', getConversations);
 router.get('/conversations/:id', getConversation);
 router.post(
   '/conversations/:id/messages',
+  requireVerifiedEmail,
   validateRequest([
     body('content').trim().notEmpty().withMessage('Message content is required'),
     body('type').optional().isIn(['text', 'image', 'system']).withMessage('Invalid message type'),
@@ -31,7 +32,7 @@ router.post(
   sendMessage
 );
 router.put('/conversations/:id/read', markAsRead);
-router.post('/conversations/direct/:userId', startDirectConversation);
+router.post('/conversations/direct/:userId', requireVerifiedEmail, startDirectConversation);
 router.get('/conversations/activity/:activityId', getOrCreateActivityConversation);
 router.post('/conversations/:id/request/accept', acceptMessageRequest);
 router.post('/conversations/:id/request/ignore', ignoreMessageRequest);

@@ -133,7 +133,8 @@ export const setStoredUser = async (user: unknown): Promise<void> => {
 
 export type AuthEvent =
   | { type: 'token-refreshed'; accessToken: string }
-  | { type: 'logged-out' };
+  | { type: 'logged-out' }
+  | { type: 'email-verification-required' };
 
 const authListeners = new Set<(event: AuthEvent) => void>();
 
@@ -219,6 +220,15 @@ api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as RetryableRequest | undefined;
+
+    const errorCode = (
+      error.response?.data as { errors?: { code?: string }[] } | undefined
+    )?.errors?.[0]?.code;
+    if (error.response?.status === 403 && errorCode === 'EMAIL_NOT_VERIFIED') {
+      // The server rejected a gated action. Surface it so the app can reopen
+      // the verification prompt instead of only showing a generic error.
+      emitAuthEvent({ type: 'email-verification-required' });
+    }
 
     if (
       error.response?.status === 401 &&

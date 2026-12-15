@@ -130,6 +130,9 @@ EMAIL_FROM=Sahavaas <noreply@sahavaas.app>
 # Client URLs
 CLIENT_URL=http://localhost:5173
 ADMIN_URL=http://localhost:5174
+
+# Google Sign-In (Optional) - same Web Client ID as the web app
+GOOGLE_CLIENT_ID=your_google_oauth_web_client_id
 ```
 
 ---
@@ -194,6 +197,26 @@ ADMIN_URL=http://localhost:5174
 **Paste in:** `EMAIL_USER` and `EMAIL_PASS` in `.env`
 
 **Note:** If you don't configure this, email functionality won't work but registration and login will still function.
+
+### 5. **Google Sign-In** (Optional)
+**What it's for:** The "Continue with Google" button on the login and register pages.
+
+**How to get it:**
+1. Go to https://console.cloud.google.com/apis/credentials
+2. Click **Create Credentials → OAuth client ID**
+3. Choose **Web application**
+4. Under **Authorized JavaScript origins**, add:
+   - `http://localhost:5173`
+   - `https://sahavaaas.netlify.app` (or wherever the web app is hosted)
+5. Copy the **Client ID** (it ends with `.apps.googleusercontent.com`). Do not use a Client *secret*.
+
+**Paste in two places (same value):**
+- `packages/backend/.env` → `GOOGLE_CLIENT_ID=...`
+- `packages/web/.env` → `VITE_GOOGLE_CLIENT_ID=...`
+
+**Production:** add `GOOGLE_CLIENT_ID` to the Render service, and `VITE_GOOGLE_CLIENT_ID` to the Netlify site. The web value is read at build time, so trigger a new Netlify deploy after adding it.
+
+**Note:** If either value is empty, the Google button is hidden and email/password login keeps working. While the Google consent screen is in "Testing" mode, only accounts listed as test users can sign in.
 
 ---
 

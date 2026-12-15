@@ -31,6 +31,8 @@ api.interceptors.request.use((config) => {
 export const AUTH_TOKEN_REFRESHED_EVENT = 'auth:token-refreshed';
 /** Fired when the refresh token is rejected and local credentials are cleared. */
 export const AUTH_LOGGED_OUT_EVENT = 'auth:logged-out';
+/** Fired when a verified-email-only action is blocked by the server. */
+export const EMAIL_VERIFICATION_REQUIRED_EVENT = 'auth:email-verification-required';
 
 const clearStoredAuth = () => {
   localStorage.removeItem('accessToken');
@@ -95,6 +97,7 @@ export const refreshAccessToken = (): Promise<string> => {
 
 const authEndpoints = [
   '/auth/login',
+  '/auth/google',
   '/auth/register',
   '/auth/logout',
   '/auth/refresh-token',
@@ -108,6 +111,19 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
     const url = originalRequest?.url ?? '';
+
+    // The server blocks unverified accounts with a machine-readable code so the
+    // UI can reopen the verification prompt instead of showing a generic error.
+    const blockedForVerification =
+      error.response?.status === 403 &&
+      Array.isArray(error.response?.data?.errors) &&
+      error.response.data.errors.some(
+        (item: { code?: string }) => item?.code === 'EMAIL_NOT_VERIFIED'
+      );
+
+    if (blockedForVerification) {
+      window.dispatchEvent(new Event(EMAIL_VERIFICATION_REQUIRED_EVENT));
+    }
 
     if (
       error.response?.status === 401 &&

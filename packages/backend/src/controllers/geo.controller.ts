@@ -56,6 +56,14 @@ const placeName = (address: Record<string, any> = {}, fallback = '') => ({
     fallback,
 });
 
+const SEARCH_LIMIT = 6;
+
+/**
+ * Search for several matching places so the picker can offer suggestions while
+ * the user types (like a map app's autocomplete) instead of silently choosing
+ * the first result. Nominatim can return near-duplicates for the same spot, so
+ * results are de-duplicated by rounded coordinates before they are capped.
+ */
 export const searchLocations = async (
   req: AuthRequest,
   res: Response,
@@ -67,22 +75,56 @@ export const searchLocations = async (
       return sendError(res, 400, 'Enter at least 2 characters to search');
     }
 
+    const requestedLimit = Number(req.query.limit);
+    const limit = Number.isFinite(requestedLimit)
+      ? Math.min(Math.max(Math.trunc(requestedLimit), 1), 10)
+      : SEARCH_LIMIT;
+
+    // Ask for a few extra rows so duplicate spots can be dropped without
+    // leaving the suggestion list short.
     const results = await fetchFromNominatim(
-      `/search?format=jsonv2&addressdetails=1&limit=1&q=${encodeURIComponent(query)}`
+      `/search?format=jsonv2&addressdetails=1&limit=${Math.min(
+        limit * 2,
+        20
+      )}&q=${encodeURIComponent(query)}`
     );
     if (!Array.isArray(results) || !results.length) {
       return sendSuccess(res, 200, 'No places found', []);
     }
 
-    const places = results.map((result: any) => {
+    const places: Array<{
+      label: string;
+      name: string;
+      type: string;
+      coordinates: [number, number];
+      city: string;
+      locality: string;
+    }> = [];
+    const seen = new Set<string>();
+
+    for (const result of results) {
+      if (!result || result.lat == null || result.lon == null) continue;
+
+      const longitude = Number(result.lon);
+      const latitude = Number(result.lat);
+      if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) continue;
+
+      const key = `${longitude.toFixed(3)},${latitude.toFixed(3)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
       const names = placeName(result.address, result.name);
-      return {
-        label: result.display_name,
-        coordinates: [Number(result.lon), Number(result.lat)],
+      places.push({
+        label: result.display_name ?? '',
+        name: result.name ?? '',
+        type: result.addresstype ?? result.type ?? '',
+        coordinates: [longitude, latitude],
         city: names.city,
         locality: names.locality,
-      };
-    });
+      });
+
+      if (places.length >= limit) break;
+    }
 
     return sendSuccess(res, 200, 'Places retrieved successfully', places);
   } catch (error) {

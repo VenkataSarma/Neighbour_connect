@@ -1,13 +1,12 @@
-import { useMyProfile, useUpdateLocation, getErrorMessage } from '../hooks/useProfile';
+import { useMyProfile } from '../hooks/useProfile';
 import api from '../lib/api';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Calendar, Clock, Shield, ArrowRight } from 'lucide-react';
 import { useAuth } from '../store/authStore';
-import {
-  LocationPicker,
-  type LocationValue,
-} from '../components/ui/LocationPicker';
+import { useLocation } from '../store/locationStore';
+import { InterestCategories } from '../components/InterestCategories';
+import { ShareActivityButton } from '../components/ui/ShareActivityButton';
 
 interface Activity {
   _id: string;
@@ -50,6 +49,8 @@ export const DashboardPage = () => {
   // cached resource the rest of the app updates after create/join actions.
   const { data: profile } = useMyProfile();
   const { user } = useAuth();
+  // The place is owned by the location store, which the header control edits.
+  const { location } = useLocation();
   const historyBase = `/history/${user?._id ?? ''}`;
   const stats = {
     activitiesJoined: profile?.activitiesJoined ?? 0,
@@ -60,24 +61,6 @@ export const DashboardPage = () => {
   const [nearbyActivities, setNearbyActivities] = useState<Activity[]>([]);
   const [loadingToday, setLoadingToday] = useState(true);
   const [loadingNearby, setLoadingNearby] = useState(true);
-  const [location, setLocation] = useState<LocationValue>(() => ({
-    coordinates: profile?.location?.coordinates ?? [78.4867, 17.385],
-    city: profile?.city ?? '',
-    locality: profile?.locality ?? '',
-  }));
-  const [locationMessage, setLocationMessage] = useState<string | null>(null);
-  const locationMutation = useUpdateLocation();
-
-  // Use the location saved on the profile as the starting point; no browser
-  // permission prompt is needed until the user asks for their device location.
-  useEffect(() => {
-    if (!profile) return;
-    setLocation({
-      coordinates: profile.location?.coordinates ?? [78.4867, 17.385],
-      city: profile.city ?? '',
-      locality: profile.locality ?? '',
-    });
-  }, [profile?.city, profile?.locality, profile?.location?.coordinates]);
 
   const fetchNearbyActivities = async (coordinates: [number, number]) => {
     try {
@@ -98,19 +81,10 @@ export const DashboardPage = () => {
     }
   };
 
-  // Nearby results follow the selected/written location immediately.
+  // Nearby results follow the place saved from the header location control.
   useEffect(() => {
     void fetchNearbyActivities(location.coordinates);
   }, [location.coordinates[0], location.coordinates[1]]);
-
-  const saveLocation = (value: LocationValue) => {
-    setLocationMessage(null);
-    locationMutation.mutate(value, {
-      onSuccess: () => setLocationMessage('Location saved to your profile.'),
-      onError: (error) =>
-        setLocationMessage(getErrorMessage(error, 'Could not save your location.')),
-    });
-  };
 
   // Fetch today's activities
   useEffect(() => {
@@ -253,9 +227,12 @@ export const DashboardPage = () => {
                     </span>
                   </div>
                 </div>
-                <a href={`/activities/${activity._id}`} className="block mt-4 text-center text-[var(--accent)] hover:underline text-sm font-medium">
-                  View Details →
-                </a>
+                <div className="mt-4 flex items-center gap-2">
+                  <a href={`/activities/${activity._id}`} className="flex-1 text-center text-[var(--accent)] hover:underline text-sm font-medium">
+                    View Details →
+                  </a>
+                  <ShareActivityButton activityId={activity._id} title={activity.title} compact />
+                </div>
               </div>
             ))}
           </div>
@@ -274,31 +251,15 @@ export const DashboardPage = () => {
         )}
       </div>
 
-      {/* Nearby Activities with Location */}
+      {/* Nearby Activities */}
       <div>
         <div className="flex justify-between items-center mb-4">
           <div className="flex items-center gap-2">
             <MapPin className="text-[var(--accent)]" size={24} />
             <h2 className="text-2xl font-bold text-[var(--text)]">Nearby Activities</h2>
           </div>
-          <span className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-full text-xs font-medium">
-            <MapPin size={12} />
-            <span>Location Active</span>
-          </span>
         </div>
 
-        <LocationPicker
-          value={location}
-          saving={locationMutation.isPending}
-          onChange={setLocation}
-          onSave={saveLocation}
-        />
-
-        {locationMessage && (
-          <p className="mt-3 text-sm text-[var(--accent)]">{locationMessage}</p>
-        )}
-
-        <div className="mt-4">
         {loadingNearby ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3].map((i) => (
@@ -340,9 +301,12 @@ export const DashboardPage = () => {
                     </span>
                   </div>
                 </div>
-                <a href={`/activities/${activity._id}`} className="block mt-4 text-center text-[var(--accent)] hover:underline text-sm font-medium">
-                  View Details →
-                </a>
+                <div className="mt-4 flex items-center gap-2">
+                  <a href={`/activities/${activity._id}`} className="flex-1 text-center text-[var(--accent)] hover:underline text-sm font-medium">
+                    View Details →
+                  </a>
+                  <ShareActivityButton activityId={activity._id} title={activity.title} compact />
+                </div>
               </div>
             ))}
           </div>
@@ -351,7 +315,7 @@ export const DashboardPage = () => {
             <MapPin className="w-12 h-12 text-[var(--text-secondary)] mx-auto mb-4 opacity-50" />
             <h3 className="text-xl font-semibold text-[var(--text)] mb-2">No nearby activities found</h3>
             <p className="text-[var(--text-secondary)]">
-              Choose another area in the location box above, or check back later.
+              Choose another area from the location button in the header, or check back later.
             </p>
           </div>
         )}
@@ -367,8 +331,10 @@ export const DashboardPage = () => {
             </Link>
           </div>
         )}
-        </div>
       </div>
+
+      {/* Same interest categories shown on the public landing page. */}
+      <InterestCategories compact />
     </div>
   );
 };

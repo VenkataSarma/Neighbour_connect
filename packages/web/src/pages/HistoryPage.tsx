@@ -13,6 +13,7 @@ import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { ShareActivityButton } from '../components/ui/ShareActivityButton';
 import {
   useProfile,
   useUserActivities,
@@ -64,76 +65,81 @@ const ActivityHistoryCard = ({
   participationStatus?: ParticipantStatus | null;
   mode: 'created' | 'joined';
 }) => (
-  <Link
-    to={`/activities/${activity._id}`}
-    className="block rounded-lg border border-[var(--border)] bg-[var(--card)] p-5 transition-colors hover:border-[var(--accent)] hover:bg-[var(--bg)]"
-  >
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-      <div className="flex h-16 w-16 flex-shrink-0 flex-col items-center justify-center rounded-lg bg-[var(--accent-light)] text-[var(--accent)]">
-        <span className="text-2xl font-bold leading-none">
-          {activity.date ? new Date(activity.date).getDate() : '—'}
-        </span>
-        <span className="text-xs uppercase">
-          {activity.date
-            ? new Date(activity.date).toLocaleDateString('en-US', { month: 'short' })
-            : '—'}
-        </span>
-      </div>
+  <div className="relative">
+    <Link
+      to={`/activities/${activity._id}`}
+      className="block rounded-lg border border-[var(--border)] bg-[var(--card)] p-5 pr-14 transition-colors hover:border-[var(--accent)] hover:bg-[var(--bg)]"
+    >
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+        <div className="flex h-16 w-16 flex-shrink-0 flex-col items-center justify-center rounded-lg bg-[var(--accent-light)] text-[var(--accent)]">
+          <span className="text-2xl font-bold leading-none">
+            {activity.date ? new Date(activity.date).getDate() : '—'}
+          </span>
+          <span className="text-xs uppercase">
+            {activity.date
+              ? new Date(activity.date).toLocaleDateString('en-US', { month: 'short' })
+              : '—'}
+          </span>
+        </div>
 
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <h3 className="font-semibold text-[var(--text)]">{activity.title}</h3>
-          <div className="flex flex-wrap gap-2">
-            {participationStatus && (
-              <Badge variant="info" size="sm">{titleCase(participationStatus)}</Badge>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h3 className="font-semibold text-[var(--text)]">{activity.title}</h3>
+            <div className="flex flex-wrap gap-2">
+              {participationStatus && (
+                <Badge variant="info" size="sm">{titleCase(participationStatus)}</Badge>
+              )}
+              <Badge
+                variant={activity.status === 'open' ? 'success' : 'secondary'}
+                size="sm"
+              >
+                {titleCase(activity.status)}
+              </Badge>
+            </div>
+          </div>
+
+          <p className="mt-1 text-sm text-[var(--text-secondary)] line-clamp-2">
+            {activity.description}
+          </p>
+
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[var(--text-secondary)]">
+            <span className="flex items-center gap-1.5">
+              <CalendarDays size={15} /> {formatDate(activity.date)}
+            </span>
+            {activity.startTime && (
+              <span className="flex items-center gap-1.5">
+                <Clock size={15} /> {formatTime(activity.startTime)}
+                {activity.endTime ? ` – ${formatTime(activity.endTime)}` : ''}
+              </span>
             )}
-            <Badge
-              variant={activity.status === 'open' ? 'success' : 'secondary'}
-              size="sm"
-            >
-              {titleCase(activity.status)}
+            <span className="flex items-center gap-1.5">
+              <MapPin size={15} /> {[activity.locality, activity.city].filter(Boolean).join(', ') || 'Location not set'}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <UsersRound size={15} /> {activity.currentParticipants}/{activity.maxParticipants} participants
+            </span>
+            {activity.categoryName && (
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 size={15} /> {activity.categoryName}
+                {activity.subcategory ? ` · ${activity.subcategory}` : ''}
+              </span>
+            )}
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
+            <Badge variant="default" size="sm">
+              {mode === 'created' ? 'Organized by you' : 'You participated'}
             </Badge>
+            <span>· {activity.participationType === 'open' ? 'Open to all' : titleCase(activity.participationType)}</span>
+            <span className="ml-auto text-[var(--accent)]">View details →</span>
           </div>
         </div>
-
-        <p className="mt-1 text-sm text-[var(--text-secondary)] line-clamp-2">
-          {activity.description}
-        </p>
-
-        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[var(--text-secondary)]">
-          <span className="flex items-center gap-1.5">
-            <CalendarDays size={15} /> {formatDate(activity.date)}
-          </span>
-          {activity.startTime && (
-            <span className="flex items-center gap-1.5">
-              <Clock size={15} /> {formatTime(activity.startTime)}
-              {activity.endTime ? ` – ${formatTime(activity.endTime)}` : ''}
-            </span>
-          )}
-          <span className="flex items-center gap-1.5">
-            <MapPin size={15} /> {[activity.locality, activity.city].filter(Boolean).join(', ') || 'Location not set'}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <UsersRound size={15} /> {activity.currentParticipants}/{activity.maxParticipants} participants
-          </span>
-          {activity.categoryName && (
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 size={15} /> {activity.categoryName}
-              {activity.subcategory ? ` · ${activity.subcategory}` : ''}
-            </span>
-          )}
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
-          <Badge variant="default" size="sm">
-            {mode === 'created' ? 'Organized by you' : 'You participated'}
-          </Badge>
-          <span>· {activity.participationType === 'open' ? 'Open to all' : titleCase(activity.participationType)}</span>
-          <span className="ml-auto text-[var(--accent)]">View details →</span>
-        </div>
       </div>
+    </Link>
+    <div className="absolute right-3 top-3">
+      <ShareActivityButton activityId={activity._id} title={activity.title} compact />
     </div>
-  </Link>
+  </div>
 );
 
 const ConnectionHistoryCard = ({ connection }: { connection: ProfileConnection }) => (

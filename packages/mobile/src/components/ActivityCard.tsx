@@ -1,6 +1,7 @@
 import React from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { CalendarDays, MapPin, Users } from 'lucide-react-native';
+import { ShareActivityButton } from './share/ShareActivityButton';
 import { Badge } from './ui/Badge';
 import { Card } from './ui/Card';
 import { resolveAssetUrl } from '../lib/api';
@@ -96,6 +97,10 @@ export const ActivityCard = ({
               {activity.description}
             </Text>
           ) : null}
+
+          <View className="flex-row items-center justify-end mt-3">
+            <ShareActivityButton activityId={activity._id} title={activity.title} compact />
+          </View>
         </View>
       </Card>
     </Pressable>

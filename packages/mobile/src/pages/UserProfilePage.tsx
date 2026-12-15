@@ -19,6 +19,7 @@ import { Card } from '../components/ui/Card';
 import { Screen } from '../components/ui/Screen';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
+import { ShareActivityButton } from '../components/share/ShareActivityButton';
 import {
   useConnectionStatus,
   useProfile,
@@ -71,6 +72,12 @@ const ActivityRow = ({
         {activity.locality ? ` · ${activity.locality}` : ''}
       </Text>
     </View>
+    <ShareActivityButton
+      activityId={activity._id}
+      title={activity.title}
+      compact
+      className="ml-2 mr-2"
+    />
     {joined && activity.participationStatus ? (
       <Badge variant="info">{titleCase(activity.participationStatus)}</Badge>
     ) : (

@@ -46,6 +46,7 @@ import { Badge } from '../components/ui/Badge';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { Tabs } from '../components/ui/Tabs';
+import { ShareActivityButton } from '../components/ui/ShareActivityButton';
 
 const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 const TIMES = ['morning', 'afternoon', 'evening', 'night'];
@@ -166,31 +167,36 @@ const ActivityRow = ({
   activity: Activity;
   participationStatus?: ParticipantStatus | null;
 }) => (
-  <Link
-    to={`/activities/${activity._id}`}
-    className="flex items-center gap-4 p-3 -mx-3 rounded-lg hover:bg-[var(--bg)] transition-colors"
-  >
-    <div className="w-16 h-16 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-semibold flex-shrink-0">
-      {activity.date ? new Date(activity.date).getDate() : '—'}
+  <div className="relative">
+    <Link
+      to={`/activities/${activity._id}`}
+      className="flex items-center gap-4 p-3 pr-14 -mx-3 rounded-lg hover:bg-[var(--bg)] transition-colors"
+    >
+      <div className="w-16 h-16 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-semibold flex-shrink-0">
+        {activity.date ? new Date(activity.date).getDate() : '—'}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="font-medium text-[var(--text)] truncate">{activity.title}</p>
+        <p className="text-sm text-[var(--text-secondary)] truncate">
+          {formatDate(activity.date)}
+          {activity.startTime ? ` · ${activity.startTime}` : ''}
+          {activity.locality ? ` · ${activity.locality}` : ''}
+          {activity.city ? `, ${activity.city}` : ''}
+        </p>
+      </div>
+      <div className="hidden sm:flex items-center gap-2">
+        {participationStatus && (
+          <Badge variant="info" size="sm">{titleCase(participationStatus)}</Badge>
+        )}
+        <Badge variant={activity.status === 'open' ? 'success' : 'secondary'} size="sm">
+          {titleCase(activity.status)}
+        </Badge>
+      </div>
+    </Link>
+    <div className="absolute right-0 top-1/2 -translate-y-1/2">
+      <ShareActivityButton activityId={activity._id} title={activity.title} compact />
     </div>
-    <div className="min-w-0 flex-1">
-      <p className="font-medium text-[var(--text)] truncate">{activity.title}</p>
-      <p className="text-sm text-[var(--text-secondary)] truncate">
-        {formatDate(activity.date)}
-        {activity.startTime ? ` · ${activity.startTime}` : ''}
-        {activity.locality ? ` · ${activity.locality}` : ''}
-        {activity.city ? `, ${activity.city}` : ''}
-      </p>
-    </div>
-    <div className="hidden sm:flex items-center gap-2">
-      {participationStatus && (
-        <Badge variant="info" size="sm">{titleCase(participationStatus)}</Badge>
-      )}
-      <Badge variant={activity.status === 'open' ? 'success' : 'secondary'} size="sm">
-        {titleCase(activity.status)}
-      </Badge>
-    </div>
-  </Link>
+  </div>
 );
 
 export const ProfilePage = () => {

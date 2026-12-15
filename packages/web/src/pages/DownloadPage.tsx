@@ -379,15 +379,6 @@ export const DownloadPage = () => {
           </div>
         </section>
       </main>
-
-      <footer className="border-t border-[var(--border)] bg-[var(--card)] px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-sm text-[var(--text-secondary)] sm:flex-row">
-          <p>© 2026 Sahavaas. All rights reserved.</p>
-          <Link to="/" className="font-medium text-[var(--accent)] hover:underline">
-            Back to the website
-          </Link>
-        </div>
-      </footer>
     </div>
   );
 };

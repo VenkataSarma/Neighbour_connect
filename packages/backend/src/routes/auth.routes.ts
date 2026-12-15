@@ -3,11 +3,13 @@ import { body } from 'express-validator';
 import {
   register,
   login,
+  googleAuth,
   logout,
   refreshToken,
   forgotPassword,
   resetPassword,
   verifyEmail,
+  resendVerificationEmail,
   updatePreferences,
   changePassword,
   getMe,
@@ -15,7 +17,7 @@ import {
 } from '../controllers/auth.controller';
 import { protect } from '../middleware/auth';
 import { validateRequest } from '../middleware/validate';
-import { authLimiter, refreshLimiter } from '../middleware/rateLimits';
+import { authLimiter, refreshLimiter, verificationEmailLimiter } from '../middleware/rateLimits';
 
 const router = Router();
 
@@ -45,6 +47,15 @@ router.post(
     body('password').notEmpty().withMessage('Password is required'),
   ]),
   login
+);
+
+router.post(
+  '/google',
+  authLimiter,
+  validateRequest([
+    body('idToken').isString().notEmpty().withMessage('Google credential is required'),
+  ]),
+  googleAuth
 );
 
 router.post(
@@ -89,6 +100,8 @@ router.post(
 router.use(protect);
 
 router.get('/me', getMe);
+
+router.post('/resend-verification', verificationEmailLimiter, resendVerificationEmail);
 
 router.put(
   '/preferences',

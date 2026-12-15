@@ -10,7 +10,7 @@ import {
   getSentRequests,
   checkConnectionStatus,
 } from '../controllers/connection.controller';
-import { protect } from '../middleware/auth';
+import { protect, requireVerifiedEmail } from '../middleware/auth';
 import { validateRequest } from '../middleware/validate';
 
 const router = Router();
@@ -19,11 +19,12 @@ router.use(protect);
 
 router.post(
   '/:userId',
+  requireVerifiedEmail,
   validateRequest([body('message').optional().isString()]),
   sendConnectionRequest
 );
 
-router.put('/:id/accept', acceptConnection);
+router.put('/:id/accept', requireVerifiedEmail, acceptConnection);
 router.put('/:id/reject', rejectConnection);
 router.delete('/:id', removeConnection);
 

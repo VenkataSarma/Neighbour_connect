@@ -15,6 +15,7 @@ import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Card } from '../components/ui/Card';
 import { Avatar } from '../components/ui/Avatar';
+import { ShareActivityButton } from '../components/ui/ShareActivityButton';
 import { resolveAssetUrl } from '../lib/api';
 import type { Activity } from '../types';
 
@@ -138,42 +139,45 @@ export const ActivityDetailPage = () => {
           </div>
           <h1 className="text-3xl font-bold text-[var(--text)]">{activity.title}</h1>
         </div>
-        {isOrganizer ? (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              leftIcon={<Pencil size={16} />}
-              onClick={() => navigate(`/activities/${activity._id}/edit`)}
-            >
-              Edit Activity
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <ShareActivityButton activityId={activity._id} title={activity.title} />
+          {isOrganizer ? (
+            <>
+              <Button
+                variant="outline"
+                leftIcon={<Pencil size={16} />}
+                onClick={() => navigate(`/activities/${activity._id}/edit`)}
+              >
+                Edit Activity
+              </Button>
+              <Button
+                variant="danger"
+                loading={deleteMutation.isPending}
+                leftIcon={<Trash2 size={16} />}
+                onClick={handleDelete}
+              >
+                Delete Activity
+              </Button>
+            </>
+          ) : hasJoined ? (
+            <>
+              <Button variant="secondary" disabled leftIcon={<Check size={16} />}>
+                {participationStatus === 'pending' ? 'Request Pending' : 'Joined'}
+              </Button>
+              <Button
+                variant="outline"
+                loading={leaveMutation.isPending}
+                onClick={handleLeave}
+              >
+                Leave
+              </Button>
+            </>
+          ) : (
+            <Button loading={joinMutation.isPending} onClick={handleJoin}>
+              {activity.participationType === 'approval' ? 'Request to Join' : 'Join Activity'}
             </Button>
-            <Button
-              variant="danger"
-              loading={deleteMutation.isPending}
-              leftIcon={<Trash2 size={16} />}
-              onClick={handleDelete}
-            >
-              Delete Activity
-            </Button>
-          </div>
-        ) : hasJoined ? (
-          <div className="flex gap-2">
-            <Button variant="secondary" disabled leftIcon={<Check size={16} />}>
-              {participationStatus === 'pending' ? 'Request Pending' : 'Joined'}
-            </Button>
-            <Button
-              variant="outline"
-              loading={leaveMutation.isPending}
-              onClick={handleLeave}
-            >
-              Leave
-            </Button>
-          </div>
-        ) : (
-          <Button loading={joinMutation.isPending} onClick={handleJoin}>
-            {activity.participationType === 'approval' ? 'Request to Join' : 'Join Activity'}
-          </Button>
-        )}
+          )}
+        </div>
       </div>
 
       {deleteError && (

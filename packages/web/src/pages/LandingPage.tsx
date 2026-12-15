@@ -12,14 +12,6 @@ import {
   Globe,
   CheckCircle,
   ChevronRight,
-  Dumbbell,
-  Camera,
-  Music,
-  Gamepad2,
-  BookOpen,
-  Utensils,
-  Plane,
-  Mountain,
   Wifi,
   Sparkles
 } from 'lucide-react';
@@ -27,6 +19,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
+import { InterestCategories } from '../components/InterestCategories';
 
 const stats = [
   { value: '10K+', label: 'Active Members', icon: Users },
@@ -74,17 +67,6 @@ const features = [
   },
 ];
 
-const categories = [
-  { name: 'Sports & Fitness', icon: Dumbbell, color: 'bg-emerald-100 text-emerald-600', count: '120+' },
-  { name: 'Photography & Art', icon: Camera, color: 'bg-pink-100 text-pink-600', count: '85+' },
-  { name: 'Music & Jam Sessions', icon: Music, color: 'bg-purple-100 text-purple-600', count: '60+' },
-  { name: 'Gaming & Esports', icon: Gamepad2, color: 'bg-blue-100 text-blue-600', count: '200+' },
-  { name: 'Learning & Workshops', icon: BookOpen, color: 'bg-amber-100 text-amber-600', count: '150+' },
-  { name: 'Food & Social', icon: Utensils, color: 'bg-orange-100 text-orange-600', count: '90+' },
-  { name: 'Travel & Adventure', icon: Plane, color: 'bg-teal-100 text-teal-600', count: '75+' },
-  { name: 'Hiking & Outdoors', icon: Mountain, color: 'bg-green-100 text-green-600', count: '110+' },
-];
-
 const suggestedActivities = [
   {
     title: 'Sunrise Yoga at Central Park',
@@ -130,13 +112,6 @@ const suggestedActivities = [
     organizer: { name: 'Priya Patel', username: 'priya_hikes', initials: 'PP' },
     tags: ['Moderate', '5 Miles', 'Nature Photography'],
   },
-];
-
-const friendRecommendations = [
-  { name: 'Emma Wilson', username: 'emma_runs', mutual: 3, interests: ['Running', 'Coffee', 'Photography'], location: '0.8 km away', avatar: 'EW' },
-  { name: 'James Park', username: 'james_codes', mutual: 5, interests: ['React', 'Gaming', 'Hiking'], location: '1.2 km away', avatar: 'JP' },
-  { name: 'Lisa Thompson', username: 'lisa_creates', mutual: 2, interests: ['Pottery', 'Yoga', 'Travel'], location: '0.5 km away', avatar: 'LT' },
-  { name: 'David Kim', username: 'david_games', mutual: 4, interests: ['Valorant', 'Board Games', 'Cooking'], location: '1.5 km away', avatar: 'DK' },
 ];
 
 const testimonials = [
@@ -315,7 +290,7 @@ export const LandingPage = () => {
           <div className="grid md:grid-cols-3 gap-8">
             {features.map((feature, index) => (
               <div key={index} className="relative">
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-16 h-16 rounded-2xl flex items-center justify-center" style={{ backgroundColor: feature.color }}>
+                <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-16 h-16 rounded-2xl flex items-center justify-center ${feature.color}`}>
                   <feature.icon className="text-white" size={28} />
                 </div>
                 <Card padding="lg" className="pt-10 h-full text-center">
@@ -414,58 +389,6 @@ export const LandingPage = () => {
         </div>
       </section>
 
-      {/* Friend Recommendations Preview */}
-      <section className="py-24 px-4">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-12">
-            <div>
-              <Badge variant="secondary" className="mb-4">For You</Badge>
-              <h2 className="text-4xl font-bold text-[var(--text)] mb-2">People You Might Know</h2>
-              <p className="text-xl text-[var(--text-secondary)]">Based on mutual friends, shared interests, and proximity. Your community starts here.</p>
-            </div>
-            <Link to="/people">
-              <Button variant="outline" rightIcon={<ChevronRight size={16} />}>
-                Discover More People
-              </Button>
-            </Link>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {friendRecommendations.map((friend, index) => (
-              <Card key={index} padding="lg" hover className="text-center">
-                <div className="flex justify-center mb-4">
-                  <Avatar size="xl" fallback={friend.avatar} />
-                </div>
-                <h3 className="font-semibold text-[var(--text)] mb-1">{friend.name}</h3>
-                <p className="text-sm text-[var(--text-secondary)] mb-2">@{friend.username}</p>
-
-                <div className="flex items-center justify-center gap-2 text-sm text-[var(--accent)] mb-3">
-                  <Users size={16} />
-                  <span>{friend.mutual} mutual connections</span>
-                </div>
-
-                <p className="text-xs text-[var(--text-secondary)] mb-4 flex items-center justify-center gap-1">
-                  <MapPin size={12} />
-                  <span>{friend.location}</span>
-                </p>
-
-                <div className="flex flex-wrap justify-center gap-1.5 mb-4">
-                  {friend.interests.map((interest) => (
-                    <Badge key={interest} variant="default" size="sm" className="bg-[var(--accent-light)] text-[var(--accent)]">
-                      {interest}
-                    </Badge>
-                  ))}
-                </div>
-
-                <Button size="sm" variant="outline" className="w-full">
-                  Connect
-                </Button>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Stats */}
       <section className="py-24 px-4 bg-gradient-to-r from-emerald-500/10 to-teal-500/10">
         <div className="max-w-7xl mx-auto">
@@ -517,29 +440,7 @@ export const LandingPage = () => {
       </section>
 
       {/* Categories */}
-      <section className="py-24 px-4 bg-[var(--card)]">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <Badge variant="info" className="mb-4">Explore</Badge>
-            <h2 className="text-4xl font-bold text-[var(--text)] mb-4">50+ Interest Categories</h2>
-            <p className="text-xl text-[var(--text-secondary)] max-w-2xl mx-auto">
-              Whatever you're into, there's a community for it. And if there isn't—create one.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
-            {categories.map((category) => (
-              <Card key={category.name} padding="md" hover className="text-center group">
-                <div className="w-14 h-14 rounded-xl flex items-center justify-center mx-auto mb-3" style={{ backgroundColor: category.color.replace('100', '500').replace('600', '500') }}>
-                  <category.icon className="text-white" size={24} />
-                </div>
-                <h3 className="font-semibold text-[var(--text)] mb-1">{category.name}</h3>
-                <p className="text-sm text-[var(--text-secondary)]">{category.count} activities</p>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
+      <InterestCategories />
 
       {/* Final CTA */}
       <section className="py-24 px-4 relative overflow-hidden">
@@ -572,77 +473,6 @@ export const LandingPage = () => {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-[var(--border)] bg-[var(--card)] py-16 px-4">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-5 gap-8 mb-12">
-            <div className="md:col-span-2">
-              <Link to="/" className="flex items-center gap-2 mb-6">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
-                  <span className="text-white font-bold text-lg">S</span>
-                </div>
-                <span className="font-semibold text-xl">Sahavaas</span>
-              </Link>
-              <p className="text-[var(--text-secondary)] max-w-sm mb-6">
-                Building real connections in a digital world. Find your tribe, share your passions, experience more together.
-              </p>
-              <div className="flex gap-4">
-                <a href="#" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors" aria-label="Twitter">
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z"/></svg>
-                </a>
-                <a href="#" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors" aria-label="Instagram">
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-                </a>
-                <a href="#" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors" aria-label="LinkedIn">
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
-                </a>
-              </div>
-            </div>
-
-            <div>
-              <h4 className="font-semibold text-[var(--text)] mb-4">Explore</h4>
-              <ul className="space-y-2">
-                <li><Link to="/activities" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Browse Activities</Link></li>
-                <li><Link to="/people" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Discover People</Link></li>
-                <li><Link to="/categories" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Categories</Link></li>
-                <li><Link to="/activities/create" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Create Activity</Link></li>
-                <li><Link to="/download" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Get the Android app</Link></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-semibold text-[var(--text)] mb-4">Community</h4>
-              <ul className="space-y-2">
-                <li><Link to="/guidelines" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Community Guidelines</Link></li>
-                <li><Link to="/safety" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Safety Center</Link></li>
-                <li><Link to="/help" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Help Center</Link></li>
-                <li><Link to="/blog" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Blog</Link></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-semibold text-[var(--text)] mb-4">Company</h4>
-              <ul className="space-y-2">
-                <li><Link to="/about" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">About Us</Link></li>
-                <li><Link to="/careers" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Careers</Link></li>
-                <li><Link to="/press" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Press</Link></li>
-                <li><Link to="/contact" className="text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors">Contact</Link></li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="pt-8 border-t border-[var(--border)] flex flex-col md:flex-row justify-between items-center">
-            <p className="text-[var(--text-secondary)] text-sm">
-              © 2026 Sahavaas. All rights reserved.
-            </p>
-            <div className="flex gap-6 mt-4 md:mt-0">
-              <Link to="/privacy" className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors">Privacy Policy</Link>
-              <Link to="/terms" className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors">Terms of Service</Link>
-              <Link to="/cookies" className="text-[var(--text-secondary)] hover:text-[var(--accent)] text-sm transition-colors">Cookie Policy</Link>
-            </div>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 };

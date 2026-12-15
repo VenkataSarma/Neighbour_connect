@@ -24,7 +24,7 @@ import {
   getParticipants,
   getPendingRequests,
 } from '../controllers/participation.controller';
-import { protect } from '../middleware/auth';
+import { protect, requireVerifiedEmail } from '../middleware/auth';
 import { validateRequest } from '../middleware/validate';
 import { uploadSingle } from '../middleware/upload';
 
@@ -79,7 +79,7 @@ router.post(
 router.delete('/:id', deleteActivity);
 
 // Participation routes
-router.post('/:id/join', joinActivity);
+router.post('/:id/join', requireVerifiedEmail, joinActivity);
 router.post('/:id/leave', leaveActivity);
 router.post('/:id/cancel-request', cancelRequest);
 router.get('/:id/participants', getParticipants);

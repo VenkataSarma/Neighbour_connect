@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import type { StackScreenProps } from '@react-navigation/stack';
 import { AuthLayout } from '../../components/AuthLayout';
+import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import api from '../../lib/api';
@@ -30,6 +31,7 @@ export const RegisterPage = ({ navigation }: Props) => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const handleRegister = async () => {
     const trimmedName = fullName.trim();
@@ -85,6 +87,23 @@ export const RegisterPage = ({ navigation }: Props) => {
     }
   };
 
+  const handleGoogleCredential = async (credential: string) => {
+    setGoogleLoading(true);
+    setError('');
+    try {
+      const { data } = await api.post('/auth/google', { idToken: credential });
+      const payload = data?.data as RegisterResponse | undefined;
+      if (!payload?.accessToken || !payload.user) {
+        throw new Error('Unexpected response from the server.');
+      }
+      await login(payload.user, payload.accessToken, payload.refreshToken);
+    } catch (googleError) {
+      setError(getErrorMessage(googleError, 'Google sign-up failed. Please try again.'));
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
   return (
     <AuthLayout
       title="Join the neighbourhood"
@@ -99,6 +118,12 @@ export const RegisterPage = ({ navigation }: Props) => {
         </View>
       }
     >
+      <GoogleSignInButton
+        onCredential={handleGoogleCredential}
+        onError={setError}
+        loading={googleLoading}
+        label="Sign up with Google"
+      />
       <Input label="Full name" placeholder="Your name" value={fullName} onChangeText={setFullName} />
       <Input
         label="Username"

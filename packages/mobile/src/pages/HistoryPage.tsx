@@ -9,6 +9,7 @@ import { PillTabs } from '../components/ui/Controls';
 import { Screen } from '../components/ui/Screen';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
+import { ShareActivityButton } from '../components/share/ShareActivityButton';
 import { useProfile, useUserActivities, useUserConnections } from '../hooks/useProfile';
 import { formatDate, formatTime, titleCase } from '../lib/format';
 import type { RootStackParamList } from '../navigation/types';
@@ -91,7 +92,15 @@ const ActivityHistoryCard = ({
             <Badge variant="default">
               {mode === 'created' ? 'Organized by you' : 'You participated'}
             </Badge>
-            <Text className="text-[11px] text-sky-600 ml-auto">View details →</Text>
+            <View className="flex-row items-center ml-auto">
+              <ShareActivityButton
+                activityId={activity._id}
+                title={activity.title}
+                compact
+                className="mr-2"
+              />
+              <Text className="text-[11px] text-sky-600">View details →</Text>
+            </View>
           </View>
         </View>
       </Card>

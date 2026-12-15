@@ -240,6 +240,33 @@ export const updateProfilePhoto = async (
   }
 };
 
+/**
+ * Mark the one-time profile setup as finished. The popup shown right after a
+ * login (especially the first Google sign-in) is driven by this flag, so it
+ * never appears again once the user saves their details and location.
+ */
+export const completeOnboarding = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void | Response> => {
+  try {
+    const profile = await UserProfile.findOneAndUpdate(
+      { user: req.user?.userId },
+      { $set: { onboardingCompleted: true, onboardingStep: 10 } },
+      { new: true, runValidators: true }
+    );
+
+    if (!profile) {
+      return sendError(res, 404, 'Profile not found');
+    }
+
+    return sendSuccess(res, 200, 'Onboarding completed', profile);
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const completeOnboardingStep = async (
   req: AuthRequest,
   res: Response,

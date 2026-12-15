@@ -8,6 +8,7 @@ import { Card } from '../components/ui/Card';
 import { Avatar } from '../components/ui/Avatar';
 import { Select } from '../components/ui/Select';
 import { ActivityImage } from '../components/ui/ActivityImage';
+import { ShareActivityButton } from '../components/ui/ShareActivityButton';
 import { useCategories, useJoinActivity } from '../hooks/useActivities';
 import { getErrorMessage } from '../hooks/useProfile';
 import { useAuth } from '../store/authStore';
@@ -484,12 +485,18 @@ export const ActivitiesPage = () => {
                   <div className="flex gap-2 pt-2">
                     <Button
                       size="sm"
-                      fullWidth
+                      className="flex-1"
                       variant="primary"
                       onClick={() => navigate(`/activities/${activity._id}`)}
                     >
                       View Details
                     </Button>
+                    <ShareActivityButton
+                      activityId={activity._id}
+                      title={activity.title}
+                      compact
+                      className="shrink-0"
+                    />
                     <Button
                       size="sm"
                       variant="outline"

@@ -31,3 +31,17 @@ export const refreshLimiter = rateLimit({
   skipSuccessfulRequests: true,
   message,
 });
+
+/** Verification emails are user-triggered; keep the budget small to stop abuse. */
+export const verificationEmailLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  message: {
+    success: false,
+    message: 'Too many verification emails requested. Please wait a few minutes and try again.',
+  },
+});
+

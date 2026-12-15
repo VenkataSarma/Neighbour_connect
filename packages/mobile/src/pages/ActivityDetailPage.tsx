@@ -20,6 +20,7 @@ import { Card } from '../components/ui/Card';
 import { Screen } from '../components/ui/Screen';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { ErrorState, LoadingState } from '../components/ui/States';
+import { ShareActivityButton } from '../components/share/ShareActivityButton';
 import { activityCategoryName } from '../components/ActivityCard';
 import {
   useActivity,
@@ -309,15 +310,18 @@ export const ActivityDetailPage = ({ route, navigation }: Props) => {
       <ScreenHeader
         title="Activity details"
         right={
-          isOrganizer ? (
-            <Pressable
-              onPress={() => navigation.navigate('EditActivity', { id: activity._id })}
-              hitSlop={8}
-              className="w-10 h-10 rounded-full bg-white border border-slate-200 items-center justify-center"
-            >
-              <Pencil size={18} color="#0f172a" />
-            </Pressable>
-          ) : undefined
+          <View className="flex-row items-center">
+            <ShareActivityButton activityId={activity._id} title={activity.title} compact />
+            {isOrganizer ? (
+              <Pressable
+                onPress={() => navigation.navigate('EditActivity', { id: activity._id })}
+                hitSlop={8}
+                className="w-10 h-10 rounded-full bg-white border border-slate-200 items-center justify-center ml-2"
+              >
+                <Pencil size={18} color="#0f172a" />
+              </Pressable>
+            ) : null}
+          </View>
         }
       />
 

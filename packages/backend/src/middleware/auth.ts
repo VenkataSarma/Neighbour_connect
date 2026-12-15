@@ -8,6 +8,7 @@ export interface AuthRequest extends Request {
     userId: string;
     role: string;
     email?: string;
+    isEmailVerified?: boolean;
   };
 }
 
@@ -58,6 +59,7 @@ export const protect = async (
       userId: user._id.toString(),
       role: user.role,
       email: user.email,
+      isEmailVerified: user.isEmailVerified,
     };
 
     next();
@@ -87,11 +89,39 @@ export const optionalAuth = async (
           userId: user._id.toString(),
           role: user.role,
           email: user.email,
+          isEmailVerified: user.isEmailVerified,
         };
       }
     }
   } catch (error) {
     // Silently fail for optional auth
+  }
+
+  next();
+};
+
+/**
+ * Blocks actions that require a confirmed email address. `protect` must run
+ * first so the database-backed verification flag is on `req.user`. The
+ * machine-readable code lets the web app show the verification prompt
+ * instead of a generic error toast.
+ */
+export const requireVerifiedEmail = (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): void | Response => {
+  if (!req.user) {
+    return sendError(res, 401, 'You are not authenticated.');
+  }
+
+  if (req.user.isEmailVerified !== true) {
+    return sendError(
+      res,
+      403,
+      'Please verify your email address before joining activities, connecting or messaging.',
+      [{ code: 'EMAIL_NOT_VERIFIED', message: 'Email address is not verified.' }]
+    );
   }
 
   next();

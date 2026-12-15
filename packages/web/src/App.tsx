@@ -2,11 +2,14 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './store/authStore';
 import { ThemeProvider } from './store/themeStore';
+import { LocationProvider } from './store/locationStore';
 import { queryClient } from './lib/queryClient';
 
 // Layouts
 import { AppLayout } from './components/layout/AppLayout';
 import { AuthLayout } from './components/layout/AuthLayout';
+import { Footer } from './components/layout/Footer';
+import { GoogleAuthProvider } from './components/auth/GoogleAuthProvider';
 
 // Global UI
 import { MobileAppDownloadButton } from './components/MobileAppDownloadButton';
@@ -97,14 +100,23 @@ function AppRoutes() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <ThemeProvider>
-          <BrowserRouter>
-            <AppRoutes />
-            <MobileAppDownloadButton />
-          </BrowserRouter>
-        </ThemeProvider>
-      </AuthProvider>
+      <GoogleAuthProvider>
+        <AuthProvider>
+          <ThemeProvider>
+            <LocationProvider>
+              <BrowserRouter>
+                <div className="flex min-h-screen flex-col bg-[var(--bg)]">
+                  <div className="flex-1">
+                    <AppRoutes />
+                  </div>
+                  <Footer />
+                </div>
+                <MobileAppDownloadButton />
+              </BrowserRouter>
+            </LocationProvider>
+          </ThemeProvider>
+        </AuthProvider>
+      </GoogleAuthProvider>
     </QueryClientProvider>
   );
 }

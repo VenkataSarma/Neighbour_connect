@@ -3,17 +3,20 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, MailCheck } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { useAuth } from '../../store/authStore';
 import api from '../../lib/api';
 
 type VerifyState = 'loading' | 'success' | 'error';
 
 export const VerifyEmailPage = () => {
   const navigate = useNavigate();
+  const { user, updateUser } = useAuth();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
 
   const [state, setState] = useState<VerifyState>('loading');
   const [message, setMessage] = useState('');
+  const [loggedIn] = useState(() => !!localStorage.getItem('accessToken'));
   const started = useRef(false);
 
   useEffect(() => {
@@ -30,6 +33,23 @@ export const VerifyEmailPage = () => {
       try {
         await api.post('/auth/verify-email', { token });
         setState('success');
+
+        // If this browser is signed in, refresh the stored user so the
+        // verification popup disappears without a manual reload.
+        if (loggedIn) {
+          try {
+            const { data } = await api.get('/auth/me');
+            const fresh = data?.data?.user;
+            if (fresh) {
+              updateUser({
+                ...fresh,
+                profile: data.data.profile ?? user?.profile,
+              });
+            }
+          } catch {
+            // Verification succeeded; a failed profile refresh must not hide that.
+          }
+        }
       } catch (err: any) {
         setState('error');
         setMessage(
@@ -59,10 +79,12 @@ export const VerifyEmailPage = () => {
           </div>
           <h2 className="text-2xl font-bold text-[var(--text)] mb-2">Email verified</h2>
           <p className="text-[var(--text-secondary)] mb-6">
-            Your email address is confirmed. You can now sign in with confidence.
+            {loggedIn
+              ? 'Your email address is confirmed. You can now join activities, connect and message people.'
+              : 'Your email address is confirmed. You can now sign in with confidence.'}
           </p>
-          <Button fullWidth onClick={() => navigate('/login')}>
-            Go to login
+          <Button fullWidth onClick={() => navigate(loggedIn ? '/dashboard' : '/login')}>
+            {loggedIn ? 'Go to dashboard' : 'Go to login'}
           </Button>
         </div>
       )}

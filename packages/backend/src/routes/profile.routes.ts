@@ -6,6 +6,7 @@ import {
   getMyProfile,
   updateProfile,
   updateProfilePhoto,
+  completeOnboarding,
   completeOnboardingStep,
   updateAvailability,
   updatePrivacySettings,
@@ -35,6 +36,9 @@ router.put('/me', updateProfile);
 
 // Update profile photo
 router.put('/me/photo', uploadSingle('profilePhoto'), updateProfilePhoto);
+
+// Finish the profile setup popup (must come before the numeric step route)
+router.put('/me/onboarding/complete', completeOnboarding);
 
 // Complete onboarding step
 router.put(

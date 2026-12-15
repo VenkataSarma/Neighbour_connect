@@ -7,6 +7,8 @@ import { Mail, Lock, User, Phone, MapPin, Eye, EyeOff } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Card } from '../../components/ui/Card';
+import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
+import { useAuth } from '../../store/authStore';
 import api from '../../lib/api';
 
 const registerSchema = z.object({
@@ -27,9 +29,11 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 
 export const RegisterPage = () => {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   const { register, handleSubmit, formState: { errors } } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
@@ -57,6 +61,23 @@ export const RegisterPage = () => {
     }
   };
 
+  const handleGoogleCredential = async (credential: string) => {
+    try {
+      setIsGoogleLoading(true);
+      setError('');
+
+      const response = await api.post('/auth/google', { idToken: credential });
+      const { user, accessToken, refreshToken } = response.data.data;
+
+      login(user, accessToken, refreshToken);
+      navigate('/dashboard');
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Google sign-up failed. Please try again.');
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
+
   return (
     <Card padding="lg">
       <h2 className="text-2xl font-bold text-[var(--text)] mb-6">Create Account</h2>
@@ -66,6 +87,18 @@ export const RegisterPage = () => {
           {error}
         </div>
       )}
+
+      {isGoogleLoading && (
+        <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-blue-700 dark:text-blue-400 text-sm">
+          Signing you in with Google…
+        </div>
+      )}
+
+      <GoogleSignInButton
+        onCredential={handleGoogleCredential}
+        onError={setError}
+        text="signup_with"
+      />
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <Input

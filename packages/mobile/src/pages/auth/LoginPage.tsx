@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import type { StackScreenProps } from '@react-navigation/stack';
 import { AuthLayout } from '../../components/AuthLayout';
+import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import api from '../../lib/api';
@@ -24,6 +25,7 @@ export const LoginPage = ({ navigation }: Props) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const handleLogin = async () => {
     const trimmedEmail = email.trim().toLowerCase();
@@ -55,6 +57,23 @@ export const LoginPage = ({ navigation }: Props) => {
     }
   };
 
+  const handleGoogleCredential = async (credential: string) => {
+    setGoogleLoading(true);
+    setError('');
+    try {
+      const { data } = await api.post('/auth/google', { idToken: credential });
+      const payload = data?.data as LoginResponse | undefined;
+      if (!payload?.accessToken || !payload.user) {
+        throw new Error('Unexpected response from the server.');
+      }
+      await login(payload.user, payload.accessToken, payload.refreshToken);
+    } catch (googleError) {
+      setError(getErrorMessage(googleError, 'Google sign-in failed. Please try again.'));
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
   return (
     <AuthLayout
       title="Welcome back"
@@ -68,6 +87,12 @@ export const LoginPage = ({ navigation }: Props) => {
         </View>
       }
     >
+      <GoogleSignInButton
+        onCredential={handleGoogleCredential}
+        onError={setError}
+        loading={googleLoading}
+        label="Sign in with Google"
+      />
       <Input
         label="Email"
         placeholder="you@example.com"

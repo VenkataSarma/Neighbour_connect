@@ -23,12 +23,18 @@ const isConversationParticipant = async (
   );
 };
 
+const parseOrigins = (value: string | undefined, fallback: string): string[] =>
+  (value || fallback)
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
 export const initializeSocket = (server: HTTPServer): SocketIOServer => {
   io = new SocketIOServer(server, {
     cors: {
       origin: [
-        process.env.CLIENT_URL || 'http://localhost:5173',
-        process.env.ADMIN_URL || 'http://localhost:5174',
+        ...parseOrigins(process.env.CLIENT_URL, 'http://localhost:5173'),
+        ...parseOrigins(process.env.ADMIN_URL, 'http://localhost:5174'),
       ],
       credentials: true,
     },

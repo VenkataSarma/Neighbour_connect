@@ -32,14 +32,21 @@ const server = http.createServer(app);
 // rate limiting and logging see the real client IP.
 app.set('trust proxy', 1);
 
+const parseOrigins = (value: string | undefined, fallback: string): string[] =>
+  (value || fallback)
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
 const allowedOrigins = [
-  process.env.CLIENT_URL || 'http://localhost:5173',
-  process.env.ADMIN_URL || 'http://localhost:5174',
+  ...parseOrigins(process.env.CLIENT_URL, 'http://localhost:5173'),
+  ...parseOrigins(process.env.ADMIN_URL, 'http://localhost:5174'),
 ];
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    const normalized = origin?.replace(/\/+$/, '');
+    if (!normalized || allowedOrigins.includes(normalized)) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));

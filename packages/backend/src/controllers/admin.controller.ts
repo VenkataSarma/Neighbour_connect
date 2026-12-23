@@ -4,6 +4,7 @@ import User from '../models/User';
 import Activity from '../models/Activity';
 import ActivityParticipant from '../models/ActivityParticipant';
 import Report from '../models/Report';
+import ContactMessage from '../models/ContactMessage';
 import Category from '../models/Category';
 import Session from '../models/Session';
 import Notification from '../models/Notification';
@@ -45,6 +46,7 @@ export const getDashboardStats = async (
       cancelledActivities,
       pendingReports,
       resolvedReports,
+      pendingContactMessages,
       recentUsers,
     ] = await Promise.all([
       User.countDocuments({}),
@@ -56,6 +58,7 @@ export const getDashboardStats = async (
       Activity.countDocuments({ status: 'cancelled' }),
       Report.countDocuments({ status: 'pending' }),
       Report.countDocuments({ status: 'resolved' }),
+      ContactMessage.countDocuments({ status: 'pending' }),
       User.find({})
         .sort({ createdAt: -1 })
         .limit(5)
@@ -73,6 +76,7 @@ export const getDashboardStats = async (
         cancelledActivities,
         pendingReports,
         resolvedReports,
+        pendingContactMessages,
       },
       recentUsers,
     });

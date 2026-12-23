@@ -4,12 +4,14 @@ import type { StackScreenProps } from '@react-navigation/stack';
 import {
   Bell,
   Check,
+  ChevronRight,
   KeyRound,
   LocateFixed,
   Lock,
   LogOut,
   MapPin,
   Shield,
+  Info,
   Trash2,
   UserRound,
 } from 'lucide-react-native';
@@ -21,6 +23,7 @@ import { Chip } from '../components/ui/Controls';
 import { Input } from '../components/ui/Input';
 import { Screen } from '../components/ui/Screen';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
+import { SocialLinksRow } from '../components/ui/SocialLinks';
 import { useMyProfile, useUpdateLocation, useUpdatePrivacy } from '../hooks/useProfile';
 import {
   useAccountDetails,
@@ -538,6 +541,41 @@ export const SettingsPage = ({ navigation }: Props) => {
           loading={passwordMutation.isPending}
           fullWidth
         />
+      </Card>
+
+      <Card className="mb-4">
+        <View className="flex-row items-center mb-1">
+          <Info size={18} color="#0284c7" />
+          <Text className="text-base font-bold text-slate-900 ml-2">
+            Information &amp; Support
+          </Text>
+        </View>
+        <Text className="text-xs text-slate-500 mb-3">
+          Guidelines, help, careers, contact and blog
+        </Text>
+        {(
+          [
+            { label: 'Community Guidelines', screen: 'CommunityGuidelines' },
+            { label: 'Help Center', screen: 'HelpCenter' },
+            { label: 'Careers', screen: 'Careers' },
+            { label: 'Contact Us', screen: 'Contact' },
+            { label: 'Blog', screen: 'Blog' },
+          ] as const
+        ).map((item, index) => (
+          <Pressable
+            key={item.screen}
+            onPress={() => navigation.navigate(item.screen)}
+            className={`flex-row items-center justify-between py-3 ${
+              index > 0 ? 'border-t border-slate-100' : ''
+            }`}
+          >
+            <Text className="text-sm font-semibold text-slate-800">{item.label}</Text>
+            <ChevronRight size={16} color="#94a3b8" />
+          </Pressable>
+        ))}
+        <View className="border-t border-slate-100 pt-4 mt-1">
+          <SocialLinksRow />
+        </View>
       </Card>
 
       <Card className="mb-4 border-red-200">

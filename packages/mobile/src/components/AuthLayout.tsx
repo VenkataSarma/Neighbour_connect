@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'lucide-react-native';
 import { Card } from './ui/Card';
+import { BrandLogo } from './BrandLogo';
 
 export const AuthLayout = ({
   title,
@@ -44,9 +45,7 @@ export const AuthLayout = ({
         ) : null}
 
         <View className="items-center mb-6">
-          <View className="w-16 h-16 rounded-2xl bg-sky-500 items-center justify-center mb-4">
-            <Text className="text-white text-2xl font-bold">S</Text>
-          </View>
+          <BrandLogo height={48} className="mb-4" />
           <Text className="text-3xl font-bold text-slate-900 text-center">{title}</Text>
           {subtitle ? (
             <Text className="text-slate-500 text-center mt-2 text-sm">{subtitle}</Text>

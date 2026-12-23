@@ -4,7 +4,9 @@ import type { StackScreenProps } from '@react-navigation/stack';
 import { AuthLayout } from '../../components/AuthLayout';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
+import { SocialLinksRow } from '../../components/ui/SocialLinks';
 import api from '../../lib/api';
 import { getErrorMessage } from '../../lib/errors';
 import { useAuth } from '../../store/authStore';
@@ -79,11 +81,36 @@ export const LoginPage = ({ navigation }: Props) => {
       title="Welcome back"
       subtitle="Sign in to connect with your neighbourhood"
       footer={
-        <View className="flex-row justify-center">
-          <Text className="text-slate-500">New here? </Text>
-          <Pressable onPress={() => navigation.navigate('Register')} hitSlop={6}>
-            <Text className="text-sky-600 font-bold">Create an account</Text>
-          </Pressable>
+        <View>
+          <View className="flex-row justify-center mb-4">
+            <Text className="text-slate-500">New here? </Text>
+            <Pressable onPress={() => navigation.navigate('Register')} hitSlop={6}>
+              <Text className="text-sky-600 font-bold">Create an account</Text>
+            </Pressable>
+          </View>
+          <Card className="p-4">
+            <Text className="text-xs font-semibold text-slate-500 mb-2">
+              INFORMATION &amp; SUPPORT
+            </Text>
+            <View className="flex-row flex-wrap gap-x-4 gap-y-2 mb-4">
+              <Pressable onPress={() => navigation.navigate('CommunityGuidelines')}>
+                <Text className="text-xs font-semibold text-sky-600">Community Guidelines</Text>
+              </Pressable>
+              <Pressable onPress={() => navigation.navigate('HelpCenter')}>
+                <Text className="text-xs font-semibold text-sky-600">Help Center</Text>
+              </Pressable>
+              <Pressable onPress={() => navigation.navigate('Careers')}>
+                <Text className="text-xs font-semibold text-sky-600">Careers</Text>
+              </Pressable>
+              <Pressable onPress={() => navigation.navigate('Contact')}>
+                <Text className="text-xs font-semibold text-sky-600">Contact</Text>
+              </Pressable>
+              <Pressable onPress={() => navigation.navigate('Blog')}>
+                <Text className="text-xs font-semibold text-sky-600">Blog</Text>
+              </Pressable>
+            </View>
+            <SocialLinksRow />
+          </Card>
         </View>
       }
     >

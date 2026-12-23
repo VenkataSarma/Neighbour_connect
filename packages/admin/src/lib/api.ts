@@ -33,7 +33,7 @@ api.interceptors.request.use((config) => {
 // instead of firing one per request and exhausting the auth rate limit.
 let refreshRequest: Promise<string> | null = null;
 
-const REFRESH_LOCK = 'neighbourhood-connect:admin-auth-refresh';
+const REFRESH_LOCK = 'sahavaas:admin-auth-refresh';
 
 /**
  * Refresh tokens are rotated, so two tabs refreshing at the same moment would

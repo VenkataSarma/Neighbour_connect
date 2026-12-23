@@ -1,0 +1,16 @@
+﻿User-agent: *
+Allow: /
+
+# Private/authenticated areas
+Disallow: /dashboard
+Disallow: /messages
+Disallow: /notifications
+Disallow: /settings
+Disallow: /create-activity
+Disallow: /edit-activity
+Disallow: /profile
+Disallow: /people
+Disallow: /history
+Disallow: /admin
+
+Sitemap: https://sahavaas.online/sitemap.xml

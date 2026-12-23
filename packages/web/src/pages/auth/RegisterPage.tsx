@@ -10,6 +10,7 @@ import { Card } from '../../components/ui/Card';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { useAuth } from '../../store/authStore';
 import api from '../../lib/api';
+import { Seo } from '../../components/Seo';
 
 const registerSchema = z.object({
   fullName: z.string().min(2, 'Full name is required'),
@@ -80,6 +81,7 @@ export const RegisterPage = () => {
 
   return (
     <Card padding="lg">
+      <Seo title="Join Sahavaas" description="Create your Sahavaas account to meet people nearby and join local activities based on your interests." path="/register" />
       <h2 className="text-2xl font-bold text-[var(--text)] mb-6">Create Account</h2>
 
       {error && (

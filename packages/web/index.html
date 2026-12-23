@@ -1,15 +1,85 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sahavaas</title>
+
+    <title>Sahavaas | Find Local Activities & Meet People Nearby</title>
+    <meta name="description" content="Sahavaas helps you find local activities, meet people nearby, and build real friendships through shared interests. Join or host activities in your neighbourhood." />
+    <meta name="keywords" content="Sahavaas, local activities, meet people nearby, neighbourhood community, find friends nearby, local events, hobby groups, community app, activities near me, make friends nearby" />
+    <meta name="author" content="Sahavaas" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="theme-color" content="#10b981" />
+    <meta name="application-name" content="Sahavaas" />
+    <meta name="apple-mobile-web-app-title" content="Sahavaas" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+    <link rel="canonical" href="https://sahavaas.online/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sahavaas" />
+    <meta property="og:title" content="Sahavaas | Find Local Activities & Meet People Nearby" />
+    <meta property="og:description" content="Find local activities, meet people nearby, and build real friendships through shared interests. Join or host activities in your neighbourhood on Sahavaas." />
+    <meta property="og:url" content="https://sahavaas.online/" />
+    <meta property="og:image" content="https://sahavaas.online/og-image.png" />
+    <meta property="og:image:alt" content="Sahavaas - Find local activities and meet people nearby" />
+    <meta property="og:locale" content="en_IN" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Sahavaas | Find Local Activities & Meet People Nearby" />
+    <meta name="twitter:description" content="Find local activities, meet people nearby, and build real friendships through shared interests on Sahavaas." />
+    <meta name="twitter:image" content="https://sahavaas.online/og-image.png" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "Sahavaas",
+            "url": "https://sahavaas.online/",
+            "logo": "https://sahavaas.online/logo-transparent.png",
+            "description": "Sahavaas is a neighbourhood community platform to find local activities and meet people nearby through shared interests."
+          },
+          {
+            "@type": "WebSite",
+            "name": "Sahavaas",
+            "url": "https://sahavaas.online/",
+            "description": "Find local activities, meet people nearby, and build real friendships through shared interests.",
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://sahavaas.online/activities?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Sahavaas",
+            "url": "https://sahavaas.online/",
+            "applicationCategory": "SocialNetworkingApplication",
+            "operatingSystem": "Web, Android",
+            "description": "Discover local activities, join groups, and connect with nearby people who share your interests.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "INR"
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
+    <noscript>Sahavaas needs JavaScript to run. Please enable JavaScript to find local activities and meet people nearby.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

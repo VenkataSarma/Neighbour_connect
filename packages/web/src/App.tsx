@@ -32,6 +32,15 @@ import { NotificationsPage } from './pages/NotificationsPage';
 import { PeoplePage } from './pages/PeoplePage';
 import { SettingsPage } from './pages/SettingsPage';
 import { DownloadPage } from './pages/DownloadPage';
+import { CommunityGuidelinesPage } from './pages/info/CommunityGuidelinesPage';
+import { HelpCenterPage } from './pages/info/HelpCenterPage';
+import { CareersPage } from './pages/info/CareersPage';
+import { ContactPage } from './pages/info/ContactPage';
+import { BlogPage } from './pages/info/BlogPage';
+import { AboutPage } from './pages/info/AboutPage';
+import { PrivacyPage } from './pages/info/PrivacyPage';
+import { TermsPage } from './pages/info/TermsPage';
+import { CookiesPage } from './pages/info/CookiesPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -60,6 +69,15 @@ function AppRoutes() {
       {/* Public routes */}
       <Route path="/" element={isAuthenticated ? <Navigate to="/dashboard" /> : <LandingPage />} />
       <Route path="/download" element={<DownloadPage />} />
+      <Route path="/community-guidelines" element={<CommunityGuidelinesPage />} />
+      <Route path="/help" element={<HelpCenterPage />} />
+      <Route path="/careers" element={<CareersPage />} />
+      <Route path="/contact" element={<ContactPage />} />
+      <Route path="/blog" element={<BlogPage />} />
+      <Route path="/about" element={<AboutPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/cookies" element={<CookiesPage />} />
 
       <Route element={<AuthLayout />}>
         <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" /> : <LoginPage />} />

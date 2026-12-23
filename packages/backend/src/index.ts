@@ -22,6 +22,7 @@ import messageRoutes from './routes/message.routes';
 import notificationRoutes from './routes/notification.routes';
 import peopleRoutes from './routes/people.routes';
 import reportRoutes from './routes/report.routes';
+import contactRoutes from './routes/contact.routes';
 import geoRoutes from './routes/geo.routes';
 import adminRoutes from './routes/admin.routes';
 
@@ -77,6 +78,7 @@ app.use('/api/v1/messages', messageRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/people', peopleRoutes);
 app.use('/api/v1/reports', reportRoutes);
+app.use('/api/v1/contact', contactRoutes);
 app.use('/api/v1/geo', geoRoutes);
 app.use('/api/v1/admin', adminRoutes);
 

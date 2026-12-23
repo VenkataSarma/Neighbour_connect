@@ -27,6 +27,7 @@ import {
   formatBytes,
 } from '../lib/mobileApp';
 import { useAuth } from '../store/authStore';
+import { Seo } from '../components/Seo';
 
 const features = [
   {
@@ -90,15 +91,19 @@ export const DownloadPage = () => {
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
+      <Seo
+        title="Download Sahavaas App for Android"
+        description="Download the Sahavaas Android app to discover local activities, chat with your community, and meet people nearby."
+        path="/download"
+      />
       <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600">
-              <span className="text-lg font-bold text-white">S</span>
-            </div>
-            <span className="hidden text-lg font-semibold text-[var(--text)] sm:block">
-              Sahavaas
-            </span>
+          <Link
+            to="/"
+            aria-label="Sahavaas home"
+            className="flex items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          >
+            <img src="/logo-transparent.png" alt="Sahavaas" className="h-10 w-auto object-contain" />
           </Link>
           <Link
             to={backTarget}

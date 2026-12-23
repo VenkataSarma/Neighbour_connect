@@ -10,6 +10,7 @@ import { Card } from '../../components/ui/Card';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { useAuth } from '../../store/authStore';
 import api from '../../lib/api';
+import { Seo } from '../../components/Seo';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -68,6 +69,7 @@ export const LoginPage = () => {
 
   return (
     <Card padding="lg">
+      <Seo title="Log in to Sahavaas" description="Log in to Sahavaas to discover local activities and connect with people nearby." path="/login" />
       <h2 className="text-2xl font-bold text-[var(--text)] mb-6">Welcome Back</h2>
 
       {notice && (

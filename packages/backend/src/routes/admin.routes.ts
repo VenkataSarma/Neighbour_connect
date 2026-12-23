@@ -10,6 +10,10 @@ import {
   listAllCategories,
   listAuditLogs,
 } from '../controllers/admin.controller';
+import {
+  listContactMessages,
+  updateContactMessageStatus,
+} from '../controllers/contact.controller';
 import { protect, restrictTo } from '../middleware/auth';
 import { validateRequest } from '../middleware/validate';
 
@@ -50,6 +54,18 @@ router.patch(
 );
 
 router.get('/categories', listAllCategories);
+
+router.get('/contact-messages', listContactMessages);
+router.patch(
+  '/contact-messages/:id/status',
+  validateRequest([
+    body('status')
+      .isIn(['reviewed', 'resolved', 'dismissed'])
+      .withMessage('Invalid status'),
+    body('resolution').optional().isString(),
+  ]),
+  updateContactMessageStatus
+);
 
 router.get('/audit-logs', listAuditLogs);
 

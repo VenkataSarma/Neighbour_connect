@@ -5,6 +5,7 @@ import {
   Activity,
   Tags,
   AlertCircle,
+  Mail,
   Settings,
   History,
   LogOut,
@@ -23,6 +24,7 @@ export const AdminLayout = () => {
     { icon: Activity, label: 'Activity Moderation', path: '/admin/activities' },
     { icon: Tags, label: 'Categories', path: '/admin/categories' },
     { icon: AlertCircle, label: 'Reports', path: '/admin/reports' },
+    { icon: Mail, label: 'Contact Messages', path: '/admin/contact-messages' },
     { icon: History, label: 'Audit Log', path: '/admin/audit-logs' },
     { icon: Settings, label: 'System Settings', path: '/admin/settings' },
   ];
@@ -47,7 +49,15 @@ export const AdminLayout = () => {
       {/* Sidebar */}
       <div className={`${isCollapsed ? 'w-20' : 'w-64'} transition-all duration-300 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col`}>
         <div className="p-6 flex items-center justify-between">
-          {!isCollapsed && <span className="text-xl font-bold text-slate-900 dark:text-white">NC Admin</span>}
+          {!isCollapsed ? (
+            <Link to="/admin" aria-label="Sahavaas Admin home" className="inline-flex items-center rounded-lg">
+              <img src="/logo-transparent.png" alt="Sahavaas Admin" className="h-9 w-auto object-contain" />
+            </Link>
+          ) : (
+            <Link to="/admin" aria-label="Sahavaas Admin home" className="inline-flex items-center rounded-lg">
+              <img src="/logo.png" alt="Sahavaas" className="h-9 w-9 rounded-lg object-contain" />
+            </Link>
+          )}
           <button onClick={() => setIsCollapsed(!isCollapsed)} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">
             <Settings size={20} className="text-slate-500" />
           </button>

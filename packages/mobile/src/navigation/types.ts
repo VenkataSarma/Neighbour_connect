@@ -26,4 +26,10 @@ export type RootStackParamList = {
   Chat: { conversationId: string };
   NewChat: undefined;
   Notifications: undefined;
+  InfoHub: undefined;
+  CommunityGuidelines: undefined;
+  HelpCenter: undefined;
+  Careers: undefined;
+  Contact: undefined;
+  Blog: undefined;
 };

@@ -1,29 +1,29 @@
 {
   "expo": {
     "name": "Sahavaas",
-    "slug": "neighbourhood-connect",
+    "slug": "sahavaas",
     "version": "1.0.0",
-    "scheme": "neighbourhoodconnect",
+    "scheme": "sahavaas",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0ea5e9"
+      "backgroundColor": "#f8fafc"
     },
     "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.neighbourhoodconnect.app"
+      "bundleIdentifier": "com.sahavaas.app"
     },
     "android": {
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0ea5e9"
+        "backgroundColor": "#000000"
       },
-      "package": "com.neighbourhoodconnect.app"
+      "package": "com.sahavaas.app"
     },
     "web": {
       "bundler": "metro",

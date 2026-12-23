@@ -6,7 +6,17 @@ const EMAIL_USER = process.env.SMTP_USER || process.env.EMAIL_USER;
 const EMAIL_PASS = process.env.SMTP_PASS || process.env.EMAIL_PASS;
 const EMAIL_FROM = process.env.EMAIL_FROM || 'Sahavaas <noreply@sahavaas.app>';
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+const ADMIN_URL = process.env.ADMIN_URL || 'http://localhost:5174';
+const CONTACT_EMAIL = process.env.CONTACT_EMAIL || 'venkatasarma13@gmail.com';
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+
+const escapeHtml = (value: string): string =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 
 let transporter: nodemailer.Transporter | null = null;
 
@@ -161,4 +171,51 @@ export const sendActivityNotificationEmail = async (
   };
 
   await deliver('Activity notification email', to, mailOptions, activityUrl);
+};
+
+/** Notify the Sahavaas owner when someone submits the Contact page form. */
+export const sendContactNotificationEmail = async (
+  name: string,
+  email: string,
+  description: string
+): Promise<void> => {
+  const adminUrl = `${ADMIN_URL.replace(/\/+$/, '')}/admin/contact-messages`;
+  const safeName = escapeHtml(name);
+  const safeEmail = escapeHtml(email);
+  const safeDescription = escapeHtml(description).replace(/\r?\n/g, '<br />');
+
+  const mailOptions: nodemailer.SendMailOptions = {
+    from: EMAIL_FROM,
+    to: CONTACT_EMAIL,
+    replyTo: email,
+    subject: `New Contact Message from ${name} - Sahavaas`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #167D5A;">New Contact Message - Sahavaas</h2>
+        <p>A visitor submitted the contact form on Sahavaas.</p>
+        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+          <tr>
+            <td style="padding: 8px 0; color: #64748b; width: 100px;"><strong>Name</strong></td>
+            <td style="padding: 8px 0;">${safeName}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #64748b;"><strong>Email</strong></td>
+            <td style="padding: 8px 0;"><a href="mailto:${safeEmail}">${safeEmail}</a></td>
+          </tr>
+        </table>
+        <p style="color: #64748b;"><strong>Message</strong></p>
+        <div style="padding: 16px; background: #f8fafc; border-left: 4px solid #167D5A; border-radius: 4px; white-space: pre-wrap;">
+          ${safeDescription}
+        </div>
+        <div style="margin: 30px 0;">
+          <a href="${adminUrl}" style="background-color: #167D5A; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
+            Review in Admin Panel
+          </a>
+        </div>
+      </div>
+    `,
+    text: `New Contact Message - Sahavaas\n\nName: ${name}\nEmail: ${email}\n\nMessage:\n${description}\n\nReview in admin panel: ${adminUrl}`,
+  };
+
+  await deliver('Contact notification email', CONTACT_EMAIL, mailOptions, adminUrl);
 };

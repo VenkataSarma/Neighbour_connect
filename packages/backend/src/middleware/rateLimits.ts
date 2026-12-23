@@ -45,3 +45,15 @@ export const verificationEmailLimiter = rateLimit({
   },
 });
 
+/** Contact form submissions send an email, so limit them to stop spam. */
+export const contactLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many contact requests. Please wait a few minutes and try again.',
+  },
+});
+

@@ -46,6 +46,7 @@ export interface DashboardStats {
     cancelledActivities: number;
     pendingReports: number;
     resolvedReports: number;
+    pendingContactMessages: number;
   };
   recentUsers: Array<
     Pick<
@@ -132,7 +133,27 @@ export interface Report {
   updatedAt: string;
 }
 
-export type AuditTargetType = 'user' | 'activity' | 'category' | 'report' | 'system';
+export type ContactStatus = 'pending' | 'reviewed' | 'resolved' | 'dismissed';
+
+export interface ContactMessage {
+  _id: string;
+  name: string;
+  email: string;
+  description: string;
+  status: ContactStatus;
+  resolution?: string;
+  resolvedBy?: { _id: string; fullName?: string; username?: string; email?: string };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AuditTargetType =
+  | 'user'
+  | 'activity'
+  | 'category'
+  | 'report'
+  | 'contact_message'
+  | 'system';
 
 export interface AuditLogActor {
   _id: string;

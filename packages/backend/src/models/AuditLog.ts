@@ -1,6 +1,12 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
-export type AuditTargetType = 'user' | 'activity' | 'category' | 'report' | 'system';
+export type AuditTargetType =
+  | 'user'
+  | 'activity'
+  | 'category'
+  | 'report'
+  | 'contact_message'
+  | 'system';
 
 /**
  * An immutable record of an administrative action.

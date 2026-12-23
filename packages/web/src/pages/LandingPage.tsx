@@ -20,6 +20,7 @@ import { Card } from '../components/ui/Card';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
 import { InterestCategories } from '../components/InterestCategories';
+import { Seo } from '../components/Seo';
 
 const stats = [
   { value: '10K+', label: 'Active Members', icon: Users },
@@ -164,15 +165,21 @@ const whyNow = [
 export const LandingPage = () => {
   return (
     <div className="min-h-screen bg-[var(--bg)]">
+      <Seo
+        title="Sahavaas | Find Local Activities & Meet People Nearby"
+        description="Sahavaas helps you discover local activities, meet nearby people, and build real friendships through shared interests. Join your neighbourhood community today."
+        path="/"
+      />
       {/* Navigation */}
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <Link to="/" className="flex items-center gap-2 shrink-0">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shrink-0">
-                <span className="text-white font-bold text-lg leading-none">S</span>
-              </div>
-              <span className="font-semibold text-xl hidden sm:block whitespace-nowrap leading-tight">Sahavaas</span>
+            <Link
+              to="/"
+              aria-label="Sahavaas home"
+              className="flex items-center shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            >
+              <img src="/logo-transparent.png" alt="Sahavaas" className="h-12 w-auto object-contain shrink-0" />
             </Link>
             <div className="flex items-center gap-4">
               <Link to="/login" className="text-[var(--text-secondary)] hover:text-[var(--text)] font-medium transition-colors">

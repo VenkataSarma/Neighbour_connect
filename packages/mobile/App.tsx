@@ -11,6 +11,7 @@ import { Compass, Home, MessageCircle, User, Users } from 'lucide-react-native';
 import { queryClient } from './src/lib/queryClient';
 import { AuthProvider, useAuth } from './src/store/authStore';
 import { AccountGates } from './src/components/auth/AccountGates';
+import { BrandLogo } from './src/components/BrandLogo';
 import { RealtimeProvider } from './src/store/realtime';
 import { useConversations, totalUnreadMessages } from './src/hooks/useMessages';
 import type { MainTabParamList, RootStackParamList } from './src/navigation/types';
@@ -33,6 +34,12 @@ import { SettingsPage } from './src/pages/SettingsPage';
 import { ChatPage } from './src/pages/ChatPage';
 import { NewChatPage } from './src/pages/NewChatPage';
 import { NotificationsPage } from './src/pages/NotificationsPage';
+import { InfoHubPage } from './src/pages/info/InfoHubPage';
+import { CommunityGuidelinesPage } from './src/pages/info/CommunityGuidelinesPage';
+import { HelpCenterPage } from './src/pages/info/HelpCenterPage';
+import { CareersPage } from './src/pages/info/CareersPage';
+import { ContactPage } from './src/pages/info/ContactPage';
+import { BlogPage } from './src/pages/info/BlogPage';
 
 const Stack = createStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -128,11 +135,9 @@ const MainTabs = () => {
 
 const BootScreen = () => (
   <View className="flex-1 items-center justify-center bg-slate-50">
-    <View className="w-16 h-16 rounded-2xl bg-sky-500 items-center justify-center mb-4">
-      <Text className="text-white text-2xl font-bold">S</Text>
-    </View>
+    <BrandLogo height={48} className="mb-4" />
     <ActivityIndicator size="large" color="#0ea5e9" />
-    <Text className="text-slate-500 text-sm mt-3">Loading Sahavaas.</Text>
+    <Text className="text-slate-500 text-sm mt-3">Loading…</Text>
   </View>
 );
 
@@ -157,6 +162,12 @@ const AppNavigator = () => {
           <Stack.Screen name="NewChat" component={NewChatPage} />
           <Stack.Screen name="Notifications" component={NotificationsPage} />
           <Stack.Screen name="VerifyEmail" component={VerifyEmailPage} />
+          <Stack.Screen name="InfoHub" component={InfoHubPage} />
+          <Stack.Screen name="CommunityGuidelines" component={CommunityGuidelinesPage} />
+          <Stack.Screen name="HelpCenter" component={HelpCenterPage} />
+          <Stack.Screen name="Careers" component={CareersPage} />
+          <Stack.Screen name="Contact" component={ContactPage} />
+          <Stack.Screen name="Blog" component={BlogPage} />
         </>
       ) : (
         <>
@@ -165,6 +176,12 @@ const AppNavigator = () => {
           <Stack.Screen name="ForgotPassword" component={ForgotPasswordPage} />
           <Stack.Screen name="ResetPassword" component={ResetPasswordPage} />
           <Stack.Screen name="VerifyEmail" component={VerifyEmailPage} />
+          <Stack.Screen name="InfoHub" component={InfoHubPage} />
+          <Stack.Screen name="CommunityGuidelines" component={CommunityGuidelinesPage} />
+          <Stack.Screen name="HelpCenter" component={HelpCenterPage} />
+          <Stack.Screen name="Careers" component={CareersPage} />
+          <Stack.Screen name="Contact" component={ContactPage} />
+          <Stack.Screen name="Blog" component={BlogPage} />
         </>
       )}
     </Stack.Navigator>

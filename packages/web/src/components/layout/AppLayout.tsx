@@ -59,11 +59,12 @@ export const AppLayout = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
-            <Link to="/dashboard" className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[var(--accent)] flex items-center justify-center">
-                <span className="text-white font-bold">S</span>
-              </div>
-              <span className="font-semibold text-lg hidden sm:block">Sahavaas</span>
+            <Link
+              to="/dashboard"
+              aria-label="Sahavaas home"
+              className="flex items-center shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            >
+              <img src="/logo-transparent.png" alt="Sahavaas" className="h-12 w-auto object-contain shrink-0" />
             </Link>
 
             {/* Desktop Navigation */}

@@ -7,6 +7,7 @@ import {
   CheckCircle,
   UserPlus,
   Ban,
+  Mail,
 } from 'lucide-react';
 import api from '../lib/api';
 import { AdminCard } from '../components/ui/AdminCard';
@@ -120,7 +121,7 @@ export const AdminDashboard = () => {
         />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
           label="New Users (7 days)"
           value={totals.newUsersLast7Days}
@@ -133,6 +134,15 @@ export const AdminDashboard = () => {
           icon={Ban}
           tone="bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400"
         />
+        <Link to="/admin/contact-messages" className="block">
+          <StatCard
+            label="Pending Contact Messages"
+            value={totals.pendingContactMessages}
+            icon={Mail}
+            tone="bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400"
+            hint="Review contact form submissions"
+          />
+        </Link>
       </div>
 
       <AdminCard>
